@@ -1,0 +1,11 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+EcologicalSensitivity = "5a4f976e-9ebf-4a54-8d06-59426111ea26"
+
+[sources]
+EcologicalSensitivity = {path = ".."}
+
+[compat]
+Documenter = "1"
+EcologicalSensitivity = "0.1"
+julia = "1.13"

@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: >-
+  If you use EcologicalSensitivity.jl in research or software, please cite it using
+  the metadata below.
+title: "EcologicalSensitivity.jl: global sensitivity analysis, correlated Shapley effects, second-order V-vs-U decomposition, and sensitivity-vs-VOI diagnostics"
+type: software
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/ecorecipes/EcologicalSensitivity.jl"
+url: "https://ecorecipes.github.io/EcologicalSensitivity.jl/"
+authors:
+  - family-names: Frost
+    given-names: Simon
+    email: sdwfrost@gmail.com
+abstract: >-
+  A pure-Julia, MIT-licensed Julia 1.13 package providing quasi-Monte Carlo Sobol,
+  Saltelli, and Jansen variance-based global sensitivity analysis; Morris elementary
+  effects with Campolongo max-spread trajectory selection; Partial Rank Correlation
+  Coefficients (PRCC); Borgonovo delta moment-independent sensitivity; Shapley effects
+  for correlated inputs; and optional weak-dependency extensions for second-order
+  (V-vs-U) sensitivity decomposition (ExpertElicitation.jl), sensitivity-vs-VOI
+  priority-inversion diagnostics (DecisionAnalysis.jl), provenance-linked sensitivity
+  audits (ModelProvenance.jl), and resilience operator sensitivity (ResilienceCore.jl).
+keywords:
+  - global sensitivity analysis
+  - Sobol indices
+  - Morris screening
+  - PRCC
+  - Borgonovo delta
+  - Shapley effects
+  - value of information
+  - ecological modelling
+  - Julia
