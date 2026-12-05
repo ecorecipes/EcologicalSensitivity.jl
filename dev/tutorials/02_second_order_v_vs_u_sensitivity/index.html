@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty · EcologicalSensitivity.jl</title><meta name="title" content="Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty · EcologicalSensitivity.jl"/><meta property="og:title" content="Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty · EcologicalSensitivity.jl"/><meta property="twitter:title" content="Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty · EcologicalSensitivity.jl"/><meta name="description" content="Documentation for EcologicalSensitivity.jl."/><meta property="og:description" content="Documentation for EcologicalSensitivity.jl."/><meta property="twitter:description" content="Documentation for EcologicalSensitivity.jl."/><meta property="og:url" content="https://ecorecipes.github.io/EcologicalSensitivity.jl/tutorials/02_second_order_v_vs_u_sensitivity/"/><meta property="twitter:url" content="https://ecorecipes.github.io/EcologicalSensitivity.jl/tutorials/02_second_order_v_vs_u_sensitivity/"/><link rel="canonical" href="https://ecorecipes.github.io/EcologicalSensitivity.jl/tutorials/02_second_order_v_vs_u_sensitivity/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">EcologicalSensitivity.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../guide/">User Guide</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_sobol_morris_and_correlated_shapley/">Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs</a></li><li class="is-active"><a class="tocitem" href>Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty</a><ul class="internal"><li><a class="tocitem" href="#Motivation:-Why-Pooling-Variability-and-Uncertainty-Corrupts-Sensitivity-Analysis"><span>Motivation: Why Pooling Variability and Uncertainty Corrupts Sensitivity Analysis</span></a></li><li><a class="tocitem" href="#Building-a-Second-Order-Coldwater-Salmonid-Recruitment-Model"><span>Building a Second-Order Coldwater Salmonid Recruitment Model</span></a></li><li><a class="tocitem" href="#Mean-Outcome-vs-Collapse-Tail-Drivers-Across-the-V-and-U-Axes"><span>Mean-Outcome vs Collapse-Tail Drivers Across the V and U Axes</span></a></li><li><a class="tocitem" href="#Provenance-Linked-Sensitivity-Audit-and-ResilienceCore-Logging"><span>Provenance-Linked Sensitivity Audit and ResilienceCore Logging</span></a></li><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li><li><a class="tocitem" href="../03_sensitivity_is_not_research_priority/">Why Sensitivity Analysis Is Not Research Prioritisation: Priority Inversions Between Sensitivity and Value of Information</a></li></ul></li><li><a class="tocitem" href="../../api/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/EcologicalSensitivity.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/EcologicalSensitivity.jl/blob/main/docs/src/tutorials/02_second_order_v_vs_u_sensitivity.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Second-Order-(V-vs-U)-Sensitivity-Decomposition:-Separating-Irreducible-Variability-from-Reducible-Epistemic-Uncertainty"><a class="docs-heading-anchor" href="#Second-Order-(V-vs-U)-Sensitivity-Decomposition:-Separating-Irreducible-Variability-from-Reducible-Epistemic-Uncertainty">Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty</a><a id="Second-Order-(V-vs-U)-Sensitivity-Decomposition:-Separating-Irreducible-Variability-from-Reducible-Epistemic-Uncertainty-1"></a><a class="docs-heading-anchor-permalink" href="#Second-Order-(V-vs-U)-Sensitivity-Decomposition:-Separating-Irreducible-Variability-from-Reducible-Epistemic-Uncertainty" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#motivation-why-pooling-variability-and-uncertainty-corrupts-sensitivity-analysis">Motivation: Why Pooling Variability and Uncertainty Corrupts Sensitivity Analysis</a></li><li><a href="#building-a-second-order-coldwater-salmonid-recruitment-model">Building a Second-Order Coldwater Salmonid Recruitment Model</a></li><li><a href="#mean-outcome-vs-collapse-tail-drivers-across-the-v-and-u-axes">Mean-Outcome vs Collapse-Tail Drivers Across the V and U Axes</a></li><li><a href="#provenance-linked-sensitivity-audit-and-resiliencecore-logging">Provenance-Linked Sensitivity Audit and ResilienceCore Logging</a></li></ul><h2 id="Motivation:-Why-Pooling-Variability-and-Uncertainty-Corrupts-Sensitivity-Analysis"><a class="docs-heading-anchor" href="#Motivation:-Why-Pooling-Variability-and-Uncertainty-Corrupts-Sensitivity-Analysis">Motivation: Why Pooling Variability and Uncertainty Corrupts Sensitivity Analysis</a><a id="Motivation:-Why-Pooling-Variability-and-Uncertainty-Corrupts-Sensitivity-Analysis-1"></a><a class="docs-heading-anchor-permalink" href="#Motivation:-Why-Pooling-Variability-and-Uncertainty-Corrupts-Sensitivity-Analysis" title="Permalink"></a></h2><p>In ecological risk assessment, two fundamentally distinct sources of dispersion govern predicted outcomes (Pouillot and Delignette-Muller 2010):</p><ul><li><strong>Aleatory variability (<span>$V$</span>)</strong>: irreducible spatial, interannual, or demographic stochasticity—such as summer stream heatwaves, winter flood scour, or patchy predator encounters. Additional pre-decision scientific research cannot eliminate next year’s weather.</li><li><strong>Epistemic uncertainty (<span>$U$</span>)</strong>: reducible scientific uncertainty about fixed biological parameters—such as a species’ critical thermal maximum, baseline juvenile survival, or restoration survival efficacy—which empirical study, experimentation, or monitoring can narrow.</li></ul><p>Standard one-dimensional sensitivity analysis mixes <span>$V$</span> and <span>$U$</span> into a single sample matrix. When interannual climate noise dominates total outcome variance, a one-dimensional PRCC or Sobol analysis ranks weather variables first and obscures which <em>reducible</em> scientific unknowns actually drive uncertainty in management-relevant summaries (such as expected recruitment or the 5th-percentile collapse tail).</p><p>Loading <code>ExpertElicitation.jl</code> activates <code>EcologicalSensitivityExpertElicitationExt</code>, providing <code>mc2d_sensitivity</code> to decompose two-dimensional Monte Carlo (<code>MCNode</code> / <code>MCModel</code>) outputs into:</p><ol><li>The <strong>exact Law of Total Variance partition</strong>  <span>$\mathrm{Var}(Y) = \mathbb{E}_U[\mathrm{Var}_V(Y \mid U)] + \mathrm{Var}_U(\mathbb{E}_V[Y \mid U])$</span>,  separating total dispersion into aleatory (<span>$V$</span>) and epistemic (<span>$U$</span>)  variance shares summing identically to <code>100%</code>.</li><li><strong>Axis-specific PRCC, Spearman, and Shapley sensitivities</strong>,  evaluating variability-axis drivers across every epistemic replicate  (yielding credible intervals over how epistemic uncertainty alters  variability sensitivity) and epistemic-axis drivers against both the  mean outcome and lower collapse quantiles.</li></ol><p>We also demonstrate how <code>ModelProvenance.jl</code> (<code>provenance_bounds</code>, <code>provenance_sensitivity_audit</code>) and <code>ResilienceCore.jl</code> (<code>resilience_sensitivity</code>, <code>record_sensitivity!</code>) link sensitivity scores directly back to evidence grades and auditable derivation ledgers.</p><h2 id="Building-a-Second-Order-Coldwater-Salmonid-Recruitment-Model"><a class="docs-heading-anchor" href="#Building-a-Second-Order-Coldwater-Salmonid-Recruitment-Model">Building a Second-Order Coldwater Salmonid Recruitment Model</a><a id="Building-a-Second-Order-Coldwater-Salmonid-Recruitment-Model-1"></a><a class="docs-heading-anchor-permalink" href="#Building-a-Second-Order-Coldwater-Salmonid-Recruitment-Model" title="Permalink"></a></h2><p>We construct a two-dimensional Monte Carlo recruitment model (<span>$n_V = 250$</span> aleatory site-years <span>$\times$</span> <span>$n_U = 160$</span> epistemic parameter draws) for a coldwater salmonid population exposed to summer heatwaves (<code>temp_anom_v</code>), winter flood scour (<code>flood_scour_v</code>), and local predation pulses (<code>pred_pulse_v</code>) on the aleatory axis, governed by four epistemically uncertain biological parameters: critical thermal margin (<code>ct_margin_u</code>), baseline juvenile survival (<code>s0_u</code>), density-dependence slope (<code>beta_dd_u</code>), and shading restoration effectiveness (<code>shade_eff_u</code>).</p><pre><code class="language-julia hljs">include(&quot;../_common.jl&quot;)
+using Distributions
+using EcologicalSensitivity
+using ExpertElicitation
+using ModelProvenance
+using Plots
+using Random
+using ResilienceCore
+using Statistics
+
+rng = Xoshiro(2026)
+nsv = 250
+nsu = 160
+
+# Aleatory variability (V) nodes: interannual climate and local stochasticity
+temp_anom_v = mc_stoc(Normal(0.0, 1.8), :V; nsv, lhs = true, rng)
+flood_scour_v = mc_stoc(LogNormal(-0.4, 0.55), :V; nsv, lhs = true, rng)
+pred_pulse_v = mc_stoc(Normal(0.0, 0.35), :V; nsv, lhs = true, rng)
+# Induce moderate positive rank correlation between warm summers and predator activity
+temp_anom_v, pred_pulse_v = cor_nodes(temp_anom_v, pred_pulse_v; target = 0.45, rng)
+
+# Epistemic uncertainty (U) nodes: reducible scientific parameters
+ct_margin_u = mc_stoc(Uniform(1.2, 3.6), :U; nsu, lhs = true, rng)     # degC safety margin
+s0_u = mc_stoc(Beta(18.0, 14.0), :U; nsu, lhs = true, rng)             # baseline survival
+beta_dd_u = mc_stoc(Uniform(0.15, 0.65), :U; nsu, lhs = true, rng)     # density dependence
+shade_eff_u = mc_stoc(Uniform(0.3, 1.5), :U; nsu, lhs = true, rng)     # degC cooling
+
+# Nonlinear 2D recruitment index (VU node): thermal exceedance triggers sharp juvenile loss
+recruit_vu = mc_apply(
+    (T, fl, pr, ctm, s0, bdd, sh) -&gt; begin
+        thermal_stress = max(0.0, T - sh - ctm)
+        thermal_surv = exp(-0.85 * thermal_stress^1.5)
+        flood_surv = exp(-0.45 * fl)
+        pred_surv = exp(-0.25 * max(0.0, pr))
+        return 100.0 * s0 * thermal_surv * flood_surv * pred_surv / (1.0 + bdd)
+    end,
+    temp_anom_v, flood_scour_v, pred_pulse_v,
+    ct_margin_u, s0_u, beta_dd_u, shade_eff_u
+)
+
+v_nodes = (; temp_anom = temp_anom_v, flood_scour = flood_scour_v, pred_pulse = pred_pulse_v)
+u_nodes = (; ct_margin = ct_margin_u, s0 = s0_u, beta_dd = beta_dd_u, shade_eff = shade_eff_u)
+
+res_mean_prcc = mc2d_sensitivity(recruit_vu, v_nodes, u_nodes; method = :prcc, stat = :mean)
+res_tail_prcc = mc2d_sensitivity(recruit_vu, v_nodes, u_nodes; method = :prcc, prob = 0.05)
+res_mean_shap = mc2d_sensitivity(
+    recruit_vu, v_nodes, u_nodes;
+    method = :shapley, stat = :mean, shapley_method = :knn, rng = Xoshiro(2026)
+)
+
+md_table(
+    [&quot;Axis&quot;, &quot;Parameter&quot;, &quot;PRCC (mean)&quot;, &quot;95% U-band (V)&quot;, &quot;PRCC (q05 tail)&quot;, &quot;Shapley (mean)&quot;],
+    vcat(
+        [
+            [
+                :V,
+                res_mean_prcc.v_names[i],
+                res_mean_prcc.v_scores[i],
+                &quot;[$(fmt(res_mean_prcc.v_lower[i])), $(fmt(res_mean_prcc.v_upper[i]))]&quot;,
+                &quot;—&quot;,
+                res_mean_shap.v_scores[i],
+            ] for i in eachindex(res_mean_prcc.v_names)
+        ],
+        [
+            [
+                :U,
+                res_mean_prcc.u_names[j],
+                res_mean_prcc.u_scores[j],
+                &quot;—&quot;,
+                res_tail_prcc.u_scores[j],
+                res_mean_shap.u_scores[j],
+            ] for j in eachindex(res_mean_prcc.u_names)
+        ]
+    )
+)</code></pre><table><tr><th style="text-align: left">Axis</th><th style="text-align: right">Parameter</th><th style="text-align: right">PRCC (mean)</th><th style="text-align: right">95% U-band (V)</th><th style="text-align: right">PRCC (q05 tail)</th><th style="text-align: right">Shapley (mean)</th></tr><tr><td style="text-align: left"><code>:V</code></td><td style="text-align: right"><code>:temp_anom</code></td><td style="text-align: right">-0.124</td><td style="text-align: right">[-0.429, -0.03]</td><td style="text-align: right">—</td><td style="text-align: right">0.114</td></tr><tr><td style="text-align: left"><code>:V</code></td><td style="text-align: right"><code>:flood_scour</code></td><td style="text-align: right">-0.963</td><td style="text-align: right">[-0.976, -0.877]</td><td style="text-align: right">—</td><td style="text-align: right">0.808</td></tr><tr><td style="text-align: left"><code>:V</code></td><td style="text-align: right"><code>:pred_pulse</code></td><td style="text-align: right">-0.655</td><td style="text-align: right">[-0.738, -0.392]</td><td style="text-align: right">—</td><td style="text-align: right">0.073</td></tr><tr><td style="text-align: left"><code>:U</code></td><td style="text-align: right"><code>:ct_margin</code></td><td style="text-align: right">0.225</td><td style="text-align: right">—</td><td style="text-align: right">0.709</td><td style="text-align: right">0.015</td></tr><tr><td style="text-align: left"><code>:U</code></td><td style="text-align: right"><code>:s0</code></td><td style="text-align: right">0.975</td><td style="text-align: right">—</td><td style="text-align: right">0.839</td><td style="text-align: right">0.638</td></tr><tr><td style="text-align: left"><code>:U</code></td><td style="text-align: right"><code>:beta_dd</code></td><td style="text-align: right">-0.951</td><td style="text-align: right">—</td><td style="text-align: right">-0.74</td><td style="text-align: right">0.334</td></tr><tr><td style="text-align: left"><code>:U</code></td><td style="text-align: right"><code>:shade_eff</code></td><td style="text-align: right">0.222</td><td style="text-align: right">—</td><td style="text-align: right">0.523</td><td style="text-align: right">0.013</td></tr></table><p>Exact Law of Total Variance decomposition reports that 56% of total recruitment variance is <strong>irreducible aleatory variability (<span>$V$</span>)</strong> and 44% is <strong>reducible epistemic uncertainty (<span>$U$</span>)</strong> (summing identically to <code>100.0%</code>).</p><h2 id="Mean-Outcome-vs-Collapse-Tail-Drivers-Across-the-V-and-U-Axes"><a class="docs-heading-anchor" href="#Mean-Outcome-vs-Collapse-Tail-Drivers-Across-the-V-and-U-Axes">Mean-Outcome vs Collapse-Tail Drivers Across the V and U Axes</a><a id="Mean-Outcome-vs-Collapse-Tail-Drivers-Across-the-V-and-U-Axes-1"></a><a class="docs-heading-anchor-permalink" href="#Mean-Outcome-vs-Collapse-Tail-Drivers-Across-the-V-and-U-Axes" title="Permalink"></a></h2><p>A striking ecological pattern emerges when comparing epistemic PRCC on <strong>mean recruitment</strong> against epistemic PRCC on the <strong>5th-percentile collapse tail (<code>prob = 0.05</code>)</strong>:</p><ul><li>For <strong>mean recruitment</strong>, baseline survival (<code>s0</code>) and density dependence (<code>beta_dd</code>) dominate because most site-years sit below the critical thermal threshold.</li><li>For the <strong>5th-percentile collapse tail</strong>, the thermal tolerance safety margin (<code>ct_margin</code>) and riparian shading cooling (<code>shade_eff</code>) surge sharply in importance because extreme heatwave years cross the nonlinear mortality threshold.</li></ul><pre><code class="language-julia hljs"># Panel 1: V-axis median PRCC with 95% epistemic uncertainty bands across U replicates
+v_labels = String.(res_mean_prcc.v_names)
+u_labels = String.(res_mean_prcc.u_names)
+
+p_v = bar(
+    v_labels, res_mean_prcc.v_scores;
+    yerror = (
+        res_mean_prcc.v_scores .- res_mean_prcc.v_lower,
+        res_mean_prcc.v_upper .- res_mean_prcc.v_scores,
+    ),
+    color = :steelblue, fillalpha = 0.75, legend = false,
+    ylabel = &quot;Variability-axis PRCC&quot;, ylims = (-1.05, 0.25),
+    title = &quot;Aleatory V Drivers (95% Epistemic Band)&quot;
+)
+hline!(p_v, [0.0]; color = :black, linestyle = :dash, label = &quot;&quot;)
+
+# Panel 2: Epistemic U PRCC on mean recruitment vs 5th-percentile collapse tail
+x_idx = collect(1:length(u_labels))
+p_u = bar(
+    x_idx .- 0.18, res_mean_prcc.u_scores;
+    bar_width = 0.34, color = :forestgreen, fillalpha = 0.85, label = &quot;Mean recruitment&quot;
+)
+bar!(
+    p_u, x_idx .+ 0.18, res_tail_prcc.u_scores;
+    bar_width = 0.34, color = :crimson, fillalpha = 0.85, label = &quot;5th-percentile tail (q05)&quot;,
+    xticks = (x_idx, u_labels), ylabel = &quot;Epistemic-axis PRCC&quot;,
+    ylims = (-1.10, 1.25), title = &quot;Epistemic U Drivers: Mean vs Collapse Tail&quot;,
+    legend = :topright
+)
+hline!(p_u, [0.0]; color = :black, linestyle = :dash, label = &quot;&quot;)
+
+png_figure(plot(p_v, p_u; layout = (1, 2), size = (820, 380)))</code></pre><p><img src="../02_second_order_v_vs_u_sensitivity_files/figure-commonmark/cell-3-output-1.png" alt/></p><p>Notice also the wide epistemic uncertainty band around <code>temp_anom</code>’s variability-axis PRCC: when <code>ct_margin</code> is high, summer heatwaves barely affect survival (<code>PRCC ≈ -0.1</code>), whereas when <code>ct_margin</code> is low, summer heatwaves dominate year-to-year recruitment collapse (<code>PRCC &lt; -0.7</code>). A one-dimensional sensitivity analysis completely hides this structural interaction between epistemic parameters and aleatory sensitivity.</p><h2 id="Provenance-Linked-Sensitivity-Audit-and-ResilienceCore-Logging"><a class="docs-heading-anchor" href="#Provenance-Linked-Sensitivity-Audit-and-ResilienceCore-Logging">Provenance-Linked Sensitivity Audit and ResilienceCore Logging</a><a id="Provenance-Linked-Sensitivity-Audit-and-ResilienceCore-Logging-1"></a><a class="docs-heading-anchor-permalink" href="#Provenance-Linked-Sensitivity-Audit-and-ResilienceCore-Logging" title="Permalink"></a></h2><p>Finally, we connect the four epistemic parameters to a <code>ModelProvenance.EvidenceLedger</code> that records their actual evidentiary grades (<code>:empirical</code>, <code>:proxy_taxon</code>, <code>:expert_elicitation</code>, <code>:knowledge_gap</code>), extract sensitivity bounds automatically with <code>provenance_bounds</code>, flag high-sensitivity non-empirical parameters via <code>provenance_sensitivity_audit</code>, and log the global sensitivity of an equilibrium Jacobian’s asymptotic resilience into a <code>ResilienceCore.ModelLedger</code>.</p><pre><code class="language-julia hljs">ledger = EvidenceLedger(
+    :salmonid_2dmc,
+    &quot;Coldwater Salmonid Thermal Recruitment Ledger&quot;,
+    &quot;Upland coldwater catchment&quot;,
+    [
+        LiteratureParameter(
+            :ct_margin, &quot;Thermal tolerance safety margin&quot;, 2.4, 1.2, 3.6, &quot;degC&quot;,
+            :proxy_taxon, [&quot;ThermalProxy2020&quot;], &quot;Congeneric charr assay&quot;,
+            &quot;Transferred from laboratory congener.&quot;
+        ),
+        LiteratureParameter(
+            :s0, &quot;Baseline juvenile survival&quot;, 0.56, 0.35, 0.78, &quot;fraction&quot;,
+            :empirical, [&quot;CatchmentSurvey2023&quot;], &quot;Focal stream&quot;,
+            &quot;Five-year electrofishing mark-recapture.&quot;
+        ),
+        LiteratureParameter(
+            :beta_dd, &quot;Beverton-Holt density dependence&quot;, 0.40, 0.15, 0.65, &quot;dimensionless&quot;,
+            :expert_elicitation, [&quot;Panel2025&quot;], &quot;Regional IDEA workshop&quot;,
+            &quot;Calibrated Cooke performance-weighted elicitation.&quot;
+        ),
+        LiteratureParameter(
+            :shade_eff, &quot;Riparian shading cooling effect&quot;, 0.90, 0.30, 1.50, &quot;degC&quot;,
+            :knowledge_gap, String[], &quot;Focal catchment&quot;,
+            &quot;Unmeasured post-planting canopy closure cooling.&quot;
+        ),
+    ],
+    [
+        KnowledgeGap(
+            :gap_shade, :shade_eff, &quot;Shading cooling unmeasured locally&quot;,
+            &quot;Governs extreme-year heatwave mortality&quot;, &quot;Uniform epistemic prior&quot;,
+            &quot;Paired reach thermograph trial&quot;, :high
+        ),
+    ],
+    [&quot;ThermalProxy2020&quot;, &quot;CatchmentSurvey2023&quot;, &quot;Panel2025&quot;]
+)
+
+# Audit epistemic tail-risk PRCC against evidence provenance
+audit = provenance_sensitivity_audit(ledger, res_tail_prcc.u_result; threshold = 0.25)
+
+# Also run ResilienceCore sensitivity on a 2-species predator-prey Jacobian and log both
+jac_builder(x) = ContinuousJacobian([-x[1] -0.25; 0.20 -x[2]])
+res_resil = resilience_sensitivity(
+    jac_builder, (; prey_damp = (0.4, 1.6), pred_damp = (0.8, 2.2));
+    metric = :resilience, method = :sobol, N = 512, n_boot = 0
+)
+ml = ModelLedger(:salmonid_catchment)
+record_sensitivity!(ml, res_tail_prcc; target = :recruitment_q05_mc2d)
+record_sensitivity!(ml, res_resil; target = :community_resilience_sobol)
+
+md_table(
+    [&quot;Rank&quot;, &quot;Parameter&quot;, &quot;Evidence grade&quot;, &quot;Has gap&quot;, &quot;Tail |PRCC|&quot;, &quot;Flagged non-empirical&quot;],
+    [
+        [
+            r.sensitivity_rank, r.parameter, r.grade, r.has_knowledge_gap,
+            r.sensitivity_score, r.flagged,
+        ] for r in audit.rows
+    ]
+)</code></pre><p>Rank \| Parameter \| Evidence grade \| Has gap \| Tail \|PRCC\| \| Flagged non-empirical \| \|:–\|–:\|–:\|–:\|–:\|–:\| \| 1 \| <code>:s0</code> \| <code>:empirical</code> \| no \| 0.839 \| no \| \| 2 \| <code>:beta_dd</code> \| <code>:expert_elicitation</code> \| no \| 0.74 \| yes \| \| 3 \| <code>:ct_margin</code> \| <code>:proxy_taxon</code> \| no \| 0.709 \| yes \| \| 4 \| <code>:shade_eff</code> \| <code>:knowledge_gap</code> \| yes \| 0.523 \| yes \|</p><p><code>provenance_sensitivity_audit</code> flags 3 high-sensitivity non-empirical parameters carrying 70.1% of the tail-risk sensitivity mass, and <code>record_sensitivity!</code> appends 2 immutable <code>:sensitivity</code> derivation events to <code>ml</code>. Yet sensitivity alone still cannot tell us which parameter deserves research funding—a crucial distinction established in <a href="../03_sensitivity_is_not_research_priority/">Why Sensitivity Analysis Is Not Research Prioritisation</a>.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><ul><li>Pouillot, Régis, and Marie Laure Delignette-Muller. 2010. “Evaluating Variability and Uncertainty Separately in Microbial Quantitative Risk Assessment Using Two R Packages.” <em>International Journal of Food Microbiology</em> 142 (3): 330–40. <a href="https://doi.org/10.1016/j.ijfoodmicro.2010.07.011">https://doi.org/10.1016/j.ijfoodmicro.2010.07.011</a>.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../01_sobol_morris_and_correlated_shapley/">« Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs</a><a class="docs-footer-nextpage" href="../03_sensitivity_is_not_research_priority/">Why Sensitivity Analysis Is Not Research Prioritisation: Priority Inversions Between Sensitivity and Value of Information »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 5 December 2026 00:11">Saturday 5 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
