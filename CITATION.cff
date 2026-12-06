@@ -2,9 +2,9 @@ cff-version: 1.2.0
 message: >-
   If you use EcologicalSensitivity.jl in research or software, please cite it using
   the metadata below.
-title: "EcologicalSensitivity.jl: global sensitivity analysis, correlated Shapley effects, second-order V-vs-U decomposition, and sensitivity-vs-VOI diagnostics"
+title: "EcologicalSensitivity.jl: global sensitivity analysis, correlated Shapley effects, three-axis (V, U, C) variance and decision-flip attribution, and sensitivity-vs-VOI diagnostics"
 type: software
-version: 0.1.0
+version: 0.1.1
 license: MIT
 repository-code: "https://github.com/ecorecipes/EcologicalSensitivity.jl"
 url: "https://ecorecipes.github.io/EcologicalSensitivity.jl/"
@@ -17,10 +17,13 @@ abstract: >-
   Saltelli, and Jansen variance-based global sensitivity analysis; Morris elementary
   effects with Campolongo max-spread trajectory selection; Partial Rank Correlation
   Coefficients (PRCC); Borgonovo delta moment-independent sensitivity; Shapley effects
-  for correlated inputs; and optional weak-dependency extensions for second-order
-  (V-vs-U) sensitivity decomposition (ExpertElicitation.jl), sensitivity-vs-VOI
-  priority-inversion diagnostics (DecisionAnalysis.jl), provenance-linked sensitivity
-  audits (ModelProvenance.jl), and resilience operator sensitivity (ResilienceCore.jl).
+  for correlated inputs; exact three-axis (V, U, C) variance and Shapley decomposition
+  separating aleatory variability, epistemic uncertainty, and normative/conceptual
+  contestation; and optional weak-dependency extensions for second-order (V-vs-U)
+  sensitivity decomposition (ExpertElicitation.jl), sensitivity-vs-VOI priority-inversion
+  diagnostics and epistemic-vs-normative decision-flip attribution (DecisionAnalysis.jl),
+  provenance-linked sensitivity audits (ModelProvenance.jl), and resilience operator
+  sensitivity (ResilienceCore.jl).
 keywords:
   - global sensitivity analysis
   - Sobol indices

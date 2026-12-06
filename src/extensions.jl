@@ -298,6 +298,110 @@ function Tables.rows(c::SensitivityVOIComparison)
     return out
 end
 
+"""
+    DecisionFlipAttribution
+
+Exact categorical-variance and 2-player Shapley attribution of optimal-action disagreement
+across empirical state uncertainty (``\\theta``) and conceptual/normative pluralism
+(``c \\in \\mathcal{C}``), returned by [`decision_flip_attribution`](@ref). Implements the
+`Tables.jl` row and column interfaces.
+
+Viewing the optimal action map ``a^*(\\theta, c)`` via one-hot action indicators on the
+product space ``\\Theta \\times \\mathcal{C}`` with distribution ``p \\otimes w``, the
+total categorical variance equals the Gini–Simpson disagreement probability that two
+independently drawn ``(\\theta, c)`` pairs select different optimal actions:
+
+```math
+V_{\\mathrm{tot}} = 1 - \\sum_{a \\in \\mathcal{A}} P\\bigl(a^*(\\theta, c) = a\\bigr)^2
+= V_\\theta + V_c + V_{\\theta c}.
+```
+
+Exact 2-player Shapley effects split the ``\\theta \\times c`` interaction variance
+symmetrically, yielding `epistemic_flip_share + normative_flip_share == 1.0` whenever
+`total_disagreement > 0.0`.
+
+# Fields
+- `total_disagreement::Float64`: Gini–Simpson diversity
+  ``1 - \\sum_a P(a^*(\\theta, c) = a)^2`` of the optimal action map.
+- `epistemic_flip_share::Float64`: exact 2-player Shapley share of optimal-action
+  disagreement driven by empirical state uncertainty ``\\theta``.
+- `normative_flip_share::Float64`: exact 2-player Shapley share of optimal-action
+  disagreement driven by conceptual/normative choice ``c \\in \\mathcal{C}``.
+- `post_info_consensus_prob::Float64`: probability that learning ``\\theta`` perfectly
+  yields a consensus optimal action across all conceptions (from
+  `DecisionAnalysis.conception_audit`).
+- `contestation_regime::Symbol`: four-way diagnostic regime (`:consensus_now`,
+  `:empirically_resolvable`, `:normatively_locked`, or `:coupled_epistemic_normative`)
+  from `DecisionAnalysis.conception_audit`.
+- `action_frequencies::Vector{Pair{Symbol, Float64}}`: marginal probability of each action
+  being optimal across ``\\Theta \\times \\mathcal{C}``.
+- `conception_names::Vector{Symbol}`: conception names from the audited
+  `DecisionAnalysis.ConceptionSet`.
+"""
+struct DecisionFlipAttribution
+    total_disagreement::Float64
+    epistemic_flip_share::Float64
+    normative_flip_share::Float64
+    post_info_consensus_prob::Float64
+    contestation_regime::Symbol
+    action_frequencies::Vector{Pair{Symbol, Float64}}
+    conception_names::Vector{Symbol}
+end
+
+Base.length(::DecisionFlipAttribution) = 2
+
+function Base.show(io::IO, d::DecisionFlipAttribution)
+    print(
+        io, "DecisionFlipAttribution(regime=:", d.contestation_regime,
+        ", disagreement=", round(d.total_disagreement; digits = 4),
+        ", epistemic=", round(100.0 * d.epistemic_flip_share; digits = 1), "%",
+        ", normative=", round(100.0 * d.normative_flip_share; digits = 1), "%",
+        ", P_consensus=", round(d.post_info_consensus_prob; digits = 4), ")"
+    )
+    return nothing
+end
+
+const _FLIP_ATTR_COLS = (
+    :axis, :flip_share, :total_disagreement, :post_info_consensus_prob, :contestation_regime,
+)
+const _FLIP_ATTR_TYPES = (
+    Symbol, Float64, Float64, Float64, Symbol,
+)
+
+Tables.istable(::Type{DecisionFlipAttribution}) = true
+Tables.rowaccess(::Type{DecisionFlipAttribution}) = true
+Tables.columnaccess(::Type{DecisionFlipAttribution}) = true
+Tables.schema(::DecisionFlipAttribution) = Tables.Schema(_FLIP_ATTR_COLS, _FLIP_ATTR_TYPES)
+
+function Tables.columns(d::DecisionFlipAttribution)
+    return NamedTuple{_FLIP_ATTR_COLS}(
+        (
+            Symbol[:epistemic, :normative],
+            Float64[d.epistemic_flip_share, d.normative_flip_share],
+            Float64[d.total_disagreement, d.total_disagreement],
+            Float64[d.post_info_consensus_prob, d.post_info_consensus_prob],
+            Symbol[d.contestation_regime, d.contestation_regime],
+        )
+    )
+end
+
+function Tables.rows(d::DecisionFlipAttribution)
+    return NamedTuple{_FLIP_ATTR_COLS, Tuple{_FLIP_ATTR_TYPES...}}[
+        NamedTuple{_FLIP_ATTR_COLS}(
+            (
+                :epistemic, d.epistemic_flip_share, d.total_disagreement,
+                d.post_info_consensus_prob, d.contestation_regime,
+            )
+        ),
+        NamedTuple{_FLIP_ATTR_COLS}(
+            (
+                :normative, d.normative_flip_share, d.total_disagreement,
+                d.post_info_consensus_prob, d.contestation_regime,
+            )
+        ),
+    ]
+end
+
 # ==============================================================================
 # 3. Provenance-Linked Sensitivity Audit Types (`ModelProvenance` extension)
 # ==============================================================================
@@ -461,6 +565,35 @@ function compare_sensitivity_vs_voi(args...; kwargs...)
     ext === nothing &&
         throw(MissingSensitivityExtensionError(:compare_sensitivity_vs_voi, :DecisionAnalysis))
     return ext._compare_sensitivity_vs_voi(args...; kwargs...)
+end
+
+"""
+    decision_flip_attribution(cs::DecisionAnalysis.ConceptionSet, belief;
+                              conception_weights = nothing,
+                              atol = nothing) -> DecisionFlipAttribution
+
+Attribute optimal-action switches across the `(state θ, conception c)` matrix of a
+`DecisionAnalysis.ConceptionSet` between empirical state uncertainty (`epistemic_flip_share`)
+and conceptual/normative contestation (`normative_flip_share`) via exact categorical-variance
+(Gini–Simpson diversity) 2-player Shapley decomposition, cross-checked against
+`DecisionAnalysis.conception_audit`.
+
+`conception_weights` defaults to uniform weights across conceptions and may be supplied as a
+non-negative `AbstractVector{<:Real}`, `NamedTuple`, `AbstractDict`, or vector of
+`name => weight` pairs.
+
+Satisfies `epistemic_flip_share + normative_flip_share == 1.0` whenever
+`total_disagreement > 0.0` (and both equal `0.0` under complete consensus).
+
+Requires `using DecisionAnalysis` (extension `EcologicalSensitivityDecisionAnalysisExt`).
+"""
+function decision_flip_attribution(args...; kwargs...)
+    ext = Base.get_extension(
+        EcologicalSensitivity, :EcologicalSensitivityDecisionAnalysisExt
+    )
+    ext === nothing &&
+        throw(MissingSensitivityExtensionError(:decision_flip_attribution, :DecisionAnalysis))
+    return ext._decision_flip_attribution(args...; kwargs...)
 end
 
 """

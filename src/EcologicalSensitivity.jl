@@ -25,12 +25,19 @@ Provides:
   Gaussian Shapley effects ([`linear_gaussian_shapley`](@ref)), conditional Gaussian
   sampling ([`gaussian_conditional_sampler`](@ref)), and sample-based `k`-NN / Gaussian
   Shapley attribution ([`shapley_effects_from_samples`](@ref)).
+- **Three-Axis ``(V, U, C)`` Variance & Shapley Decomposition**: exact weighted 3-way
+  functional ANOVA and 3-player Shapley attribution separating aleatory variability (`V`),
+  epistemic uncertainty (`U`), and normative/conceptual contestation (`C`)
+  ([`ThreeAxisDecompositionResult`](@ref), [`vuc_decomposition`](@ref),
+  [`vuc_table`](@ref); Newman & Peres-Neto 2026).
 - **Optional Weak-Dependency Extensions**:
   - `ExpertElicitation`: second-order (`V`-vs-`U`) sensitivity decomposition
     ([`MC2DSensitivityResult`](@ref), [`mc2d_sensitivity`](@ref)).
   - `DecisionAnalysis`: side-by-side sensitivity-vs-VOI diagnostics and priority-inversion
     detection ([`PriorityInversion`](@ref), [`SensitivityVOIRow`](@ref),
-    [`SensitivityVOIComparison`](@ref), [`compare_sensitivity_vs_voi`](@ref)).
+    [`SensitivityVOIComparison`](@ref), [`compare_sensitivity_vs_voi`](@ref)), and exact
+    epistemic-vs-normative decision-flip attribution over `ConceptionSet`s
+    ([`DecisionFlipAttribution`](@ref), [`decision_flip_attribution`](@ref)).
   - `ModelProvenance`: provenance-driven sensitivity bounds and non-empirical sensitivity
     audits ([`ProvenanceSensitivityRow`](@ref), [`ProvenanceSensitivityAudit`](@ref),
     [`provenance_bounds`](@ref), [`provenance_sensitivity_audit`](@ref)).
@@ -64,10 +71,13 @@ export BorgonovoResult, borgonovo_delta
 export ShapleyResult, linear_gaussian_shapley, gaussian_conditional_sampler,
     shapley_effects, shapley_effects_from_samples
 
+# Three-axis (V, U, C) functional ANOVA and Shapley decomposition
+export ThreeAxisDecompositionResult, vuc_decomposition, vuc_table
+
 # Weak-dependency extension result types and entry points
 export MC2DSensitivityResult, mc2d_sensitivity
 export PriorityInversion, SensitivityVOIRow, SensitivityVOIComparison,
-    compare_sensitivity_vs_voi
+    compare_sensitivity_vs_voi, DecisionFlipAttribution, decision_flip_attribution
 export ProvenanceSensitivityRow, ProvenanceSensitivityAudit,
     provenance_bounds, provenance_sensitivity_audit
 export resilience_sensitivity, record_sensitivity!
@@ -76,6 +86,7 @@ include("errors.jl")
 include("sobol.jl")
 include("screening_and_rank.jl")
 include("shapley.jl")
+include("vuc.jl")
 include("extensions.jl")
 
 end # module EcologicalSensitivity

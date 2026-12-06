@@ -20,6 +20,7 @@ using Test
     include("test_sobol.jl")
     include("test_screening_and_rank.jl")
     include("test_shapley.jl")
+    include("test_vuc.jl")
     include("test_extensions.jl")
     include("test_docstrings.jl")
     include("test_aqua.jl")

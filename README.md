@@ -20,9 +20,12 @@ Pure-Julia, MIT-licensed global sensitivity analysis for ecological modelling an
 - **Shapley Effects for Correlated Inputs**:
   - Closed-form analytical correlated Gaussian Shapley effects (`linear_gaussian_shapley`), exact and random permutation Monte Carlo (`shapley_effects`, `gaussian_conditional_sampler`), and sample-based nonparametric $k$-NN / Gaussian estimators (`shapley_effects_from_samples`).
   - Satisfies the exact efficiency identity $\sum_{i=1}^d \mathrm{Sh}_i = 1$ under arbitrary input correlation.
+- **Three-Axis $(V, U, C)$ Variance and Shapley Decomposition**:
+  - Exact weighted 3-way functional ANOVA and 3-player Shapley decomposition (`vuc_decomposition`, `ThreeAxisDecompositionResult`, `vuc_table`) separating aleatory variability ($V$), epistemic/technical uncertainty ($U$), and normative/conceptual contestation ($C$) per Newman & Peres-Neto (2026, *Ecological Monographs*, `10.1002/ecm.70098`).
+  - Satisfies exact orthogonality $V_{\mathrm{tot}} = V_V + V_U + V_C + V_{VU} + V_{VC} + V_{UC} + V_{VUC}$, Shapley efficiency $\phi_V + \phi_U + \phi_C = 1$, and $0 \le S_i \le \phi_i \le S_{Ti} \le 1$.
 - **Optional Weak-Dependency Extensions**:
   - `ExpertElicitation.jl`: `mc2d_sensitivity` separating aleatory variability ($V$) and epistemic uncertainty ($U$) sensitivity alongside the exact Law of Total Variance partition.
-  - `DecisionAnalysis.jl`: `compare_sensitivity_vs_voi` pairing `|Spearman r|`, `PRCC`, and `Shapley` with continuous epistemic `EVPPI`, `EVPPI % of EVPI`, Kendall's $\tau_b$, and explicit `PriorityInversion` detection.
+  - `DecisionAnalysis.jl`: `compare_sensitivity_vs_voi` pairing `|Spearman r|`, `PRCC`, and `Shapley` with continuous epistemic `EVPPI`, `EVPPI % of EVPI`, Kendall's $\tau_b$, and explicit `PriorityInversion` detection; and `decision_flip_attribution` attributing Gini–Simpson optimal-action disagreement across a `ConceptionSet` between empirical state uncertainty and normative conceptualisation via exact 2-player Shapley decomposition.
   - `ModelProvenance.jl`: `provenance_bounds` and `provenance_sensitivity_audit` flagging high-sensitivity non-empirical parameters.
   - `ResilienceCore.jl`: `resilience_sensitivity` and `record_sensitivity!` for dynamical-resilience operators and derivation ledgers.
 
@@ -42,7 +45,7 @@ sh = linear_gaussian_shapley([1.0, 1.2, 0.8], Sigma; names = [:habitat, :temp, :
 
 ## Cross-Language Parity Verification
 
-`validation/parity_salib_r.jl` executes live parity checks on identical sample matrices against Python `SALib 1.6.0` + `scipy 1.18.1` and CRAN R `sensitivity 1.31.0` + `sensobol 1.2.0`:
+`validation/parity_salib_r.jl` and `validation/parity_vuc_python.jl` execute live parity checks on identical sample matrices and tensors against Python `SALib 1.6.0` + `scipy 1.18.1` + `numpy` and CRAN R `sensitivity 1.31.0` + `sensobol 1.2.0`:
 
 | Check | Reference | Max $|\Delta|$ |
 |:--|:--|--:|
@@ -55,6 +58,8 @@ sh = linear_gaussian_shapley([1.0, 1.2, 0.8], Sigma; names = [:habitat, :temp, :
 | `borgonovo_delta` | `SALib.analyze.delta.calc_delta` | `< 6e-17` |
 | `shapley_effects` ($Sh, S_1, S_T$) | R `sensitivity::shapleyPermEx` | `< 4e-16` |
 | `linear_gaussian_shapley` (3D, $\rho = 0.85$) | Analytical Song–Nelson–Staum (2016) | `< 1.2e-16` |
+| `vuc_decomposition` ($V_{\mathrm{tot}}, S_1, S_T, \phi$, interactions) | Python `numpy` (`3!` perms) & `scipy` Gauss–Hermite | `< 9e-16` |
+| `decision_flip_attribution` (Gini–Simpson & 2-player Shapley) | Python `numpy` cooperative game | `< 1.2e-16` |
 
 ## Tutorials
 

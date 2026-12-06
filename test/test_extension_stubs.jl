@@ -5,6 +5,10 @@
                 :compare_sensitivity_vs_voi, :DecisionAnalysis,
                 () -> compare_sensitivity_vs_voi(nothing, zeros(10, 2), zeros(10)),
             ),
+            (
+                :decision_flip_attribution, :DecisionAnalysis,
+                () -> decision_flip_attribution(nothing, [0.5, 0.5]),
+            ),
             (:provenance_bounds, :ModelProvenance, () -> provenance_bounds(nothing)),
             (
                 :provenance_sensitivity_audit, :ModelProvenance,

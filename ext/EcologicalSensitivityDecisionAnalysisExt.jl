@@ -1,11 +1,13 @@
 module EcologicalSensitivityDecisionAnalysisExt
 
-using DecisionAnalysis: DecisionAnalysis, DecisionProblem, FiniteBelief, PayoffTable,
-    SampleAverage, SampleBelief, evpi, evppi, probabilities, state_labels
+using DecisionAnalysis: DecisionAnalysis, AbstractBelief, ConceptionSet, DecisionProblem,
+    FiniteBelief, PayoffTable, PointBelief, SampleAverage, SampleBelief, conception_audit,
+    evpi, evppi, probabilities, state_labels
 using EcologicalInterfaces: parameter_draws
-using EcologicalSensitivity: EcologicalSensitivity, PriorityInversion,
-    SensitivityVOIComparison, SensitivityVOIRow, SensitivityValidationError,
-    kendall_tau, prcc, shapley_effects_from_samples, spearman_cor
+using EcologicalSensitivity: EcologicalSensitivity, DecisionFlipAttribution,
+    PriorityInversion, SensitivityVOIComparison, SensitivityVOIRow,
+    SensitivityValidationError, _resolve_conception_weights, kendall_tau, prcc,
+    shapley_effects_from_samples, spearman_cor
 using Random: AbstractRNG, Xoshiro
 
 function _samples_to_matrix(
@@ -245,6 +247,221 @@ function _compare_sensitivity_vs_voi(
         evpi_val, evpi_se, used_method, rank_by,
         tau_primary, tau_spear, tau_prcc, tau_shap,
         rows, inversions, !isempty(inversions)
+    )
+end
+
+_is_exact_scalar(::Type{Bool}) = false
+_is_exact_scalar(::Type{<:Integer}) = true
+_is_exact_scalar(::Type{<:Rational}) = true
+_is_exact_scalar(::Type) = false
+
+function _state_opt_mask(
+        cs::ConceptionSet{T}, atol::Union{Nothing, Real}
+    )::BitArray{3} where {T}
+    K = length(cs)
+    na = length(cs.actions)
+    ns = length(cs.states)
+    exact_q = _is_exact_scalar(T)
+    rtol_q = T <: AbstractFloat ? sqrt(eps(T)) : zero(T)
+    mask = falses(K, na, ns)
+    for k in 1:K
+        Q = cs.payoffs[k].Q
+        for j in 1:ns
+            col = @view Q[:, j]
+            m = maximum(col)
+            tol_q = if atol !== nothing
+                atol
+            elseif exact_q
+                zero(T)
+            else
+                max_abs = zero(T)
+                @inbounds for a in 1:na
+                    av = abs(col[a])
+                    av > max_abs && (max_abs = av)
+                end
+                rtol_q * max_abs
+            end
+            @inbounds for a in 1:na
+                mask[k, a, j] = Q[a, j] >= m - tol_q
+            end
+        end
+    end
+    return mask
+end
+
+function _state_probabilities(
+        cs::ConceptionSet, belief::Union{AbstractBelief, AbstractVector{<:Real}}
+    )::Vector{Float64}
+    raw = if belief isa FiniteBelief
+        Float64.(probabilities(belief))
+    elseif belief isa SampleBelief
+        Float64.(belief.weights)
+    elseif belief isa PointBelief
+        Float64[s == belief.state ? 1.0 : 0.0 for s in cs.states]
+    elseif belief isa AbstractVector{<:Real}
+        Float64.(collect(belief))
+    else
+        throw(
+            SensitivityValidationError(
+                "unsupported belief type $(typeof(belief)) for decision_flip_attribution"
+            )
+        )
+    end
+    total = sum(raw)
+    total > 0.0 ||
+        throw(SensitivityValidationError("state belief probabilities must have positive sum"))
+    return raw ./ total
+end
+
+function _decision_flip_attribution(
+        cs::ConceptionSet,
+        belief::Union{AbstractBelief, AbstractVector{<:Real}};
+        conception_weights = nothing,
+        atol::Union{Nothing, Real} = nothing
+    )::DecisionFlipAttribution
+    audit = conception_audit(cs, belief; atol)
+    p = _state_probabilities(cs, belief)
+    w = _resolve_conception_weights(conception_weights, cs.names)
+
+    K = length(cs)
+    na = length(cs.actions)
+    ns = length(cs.states)
+
+    opt_mask = _state_opt_mask(cs, atol)
+    action_idx = Dict{Symbol, Int}()
+    for a in 1:na
+        action_idx[cs.actions[a]] = a
+    end
+    unam_idx = Int[action_idx[a] for a in audit.unanimous_actions]
+    prior_opt_idx = Vector{Int}[
+        Int[action_idx[a] for a in ch] for ch in audit.optimal_by_conception
+    ]
+
+    # Canonical deterministic optimal action a*(θ_j, c_k) respecting state consensus
+    # and conception prior optima whenever ties occur.
+    a_star = Matrix{Int}(undef, ns, K)
+    for j in 1:ns
+        cons_a = 0
+        for a in unam_idx
+            all_ok = true
+            for k in 1:K
+                if !opt_mask[k, a, j]
+                    all_ok = false
+                    break
+                end
+            end
+            if all_ok
+                cons_a = a
+                break
+            end
+        end
+        if cons_a == 0
+            for a in 1:na
+                all_ok = true
+                for k in 1:K
+                    if !opt_mask[k, a, j]
+                        all_ok = false
+                        break
+                    end
+                end
+                if all_ok
+                    cons_a = a
+                    break
+                end
+            end
+        end
+        if cons_a != 0
+            @inbounds for k in 1:K
+                a_star[j, k] = cons_a
+            end
+        else
+            for k in 1:K
+                chosen = 0
+                for a in prior_opt_idx[k]
+                    if opt_mask[k, a, j]
+                        chosen = a
+                        break
+                    end
+                end
+                if chosen == 0
+                    for a in 1:na
+                        if opt_mask[k, a, j]
+                            chosen = a
+                            break
+                        end
+                    end
+                end
+                a_star[j, k] = chosen
+            end
+        end
+    end
+
+    # Exact categorical-variance (Gini-Simpson) 2-way ANOVA & 2-player Shapley
+    # on one-hot action indicators Z_a(j, k) = 1[a_star[j, k] == a].
+    p_bar = zeros(Float64, na)
+    m_theta = zeros(Float64, ns, na)
+    m_c = zeros(Float64, K, na)
+    @inbounds for k in 1:K
+        wk = w[k]
+        for j in 1:ns
+            pj = p[j]
+            a = a_star[j, k]
+            p_bar[a] += pj * wk
+            m_theta[j, a] += wk
+            m_c[k, a] += pj
+        end
+    end
+
+    v_theta = 0.0
+    @inbounds for a in 1:na
+        pa = p_bar[a]
+        for j in 1:ns
+            d = m_theta[j, a] - pa
+            v_theta += p[j] * d * d
+        end
+    end
+
+    v_c = 0.0
+    @inbounds for a in 1:na
+        pa = p_bar[a]
+        for k in 1:K
+            d = m_c[k, a] - pa
+            v_c += w[k] * d * d
+        end
+    end
+
+    v_tc = 0.0
+    @inbounds for k in 1:K
+        wk = w[k]
+        for j in 1:ns
+            pw = p[j] * wk
+            a_jk = a_star[j, k]
+            acc = 0.0
+            for a in 1:na
+                z = a == a_jk ? 1.0 : 0.0
+                d = z - m_theta[j, a] - m_c[k, a] + p_bar[a]
+                acc += d * d
+            end
+            v_tc += pw * acc
+        end
+    end
+
+    v_tot = v_theta + v_c + v_tc
+    total_disagreement, epistemic_share, normative_share = if v_tot > 1.0e-30
+        (v_tot, (v_theta + 0.5 * v_tc) / v_tot, (v_c + 0.5 * v_tc) / v_tot)
+    else
+        (0.0, 0.0, 0.0)
+    end
+
+    freqs = Pair{Symbol, Float64}[cs.actions[a] => p_bar[a] for a in 1:na]
+    return DecisionFlipAttribution(
+        total_disagreement,
+        epistemic_share,
+        normative_share,
+        Float64(audit.post_info_consensus_prob),
+        audit.contestation_regime,
+        freqs,
+        copy(cs.names)
     )
 end
 

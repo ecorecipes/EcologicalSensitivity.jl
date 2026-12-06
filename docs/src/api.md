@@ -57,6 +57,14 @@ shapley_effects
 shapley_effects_from_samples
 ```
 
+## Three-Axis ($V, U, C$) Variance and Shapley Decomposition
+
+```@docs
+ThreeAxisDecompositionResult
+vuc_decomposition
+vuc_table
+```
+
 ## Weak-Dependency Extensions
 
 ### ExpertElicitation.jl (Second-Order $V$-vs-$U$ Sensitivity)
@@ -66,13 +74,15 @@ MC2DSensitivityResult
 mc2d_sensitivity
 ```
 
-### DecisionAnalysis.jl (Sensitivity vs Value of Information)
+### DecisionAnalysis.jl (Sensitivity vs Value of Information & Decision-Flip Attribution)
 
 ```@docs
 PriorityInversion
 SensitivityVOIRow
 SensitivityVOIComparison
 compare_sensitivity_vs_voi
+DecisionFlipAttribution
+decision_flip_attribution
 ```
 
 ### ModelProvenance.jl (Evidence-Graded Sensitivity Audits)
