@@ -366,6 +366,61 @@ function _extract_conceptions(conceptions)
     )
 end
 
+function _resolve_vuc_within_variance(
+        within_variances,
+        wv::Vector{Float64},
+        wu::Vector{Float64},
+        wc::Vector{Float64},
+        n_v::Int,
+        n_u::Int,
+        n_c::Int
+    )::Float64
+    if within_variances === nothing
+        return 0.0
+    elseif within_variances isa Real
+        vf = Float64(within_variances)
+        (isfinite(vf) && vf >= 0.0) || throw(
+            SensitivityValidationError(
+                "within_variances must be finite and non-negative, got $within_variances"
+            )
+        )
+        return vf
+    elseif within_variances isa AbstractArray{<:Real, 3}
+        size(within_variances) == (n_v, n_u, n_c) || throw(
+            SensitivityValidationError(
+                "size(within_variances) ($(size(within_variances))) must match size(Y) (($n_v, $n_u, $n_c))"
+            )
+        )
+        total = 0.0
+        @inbounds for k in 1:n_c
+            wk = wc[k]
+            acc_k = 0.0
+            for j in 1:n_u
+                wj = wu[j]
+                acc_j = 0.0
+                for i in 1:n_v
+                    val = Float64(within_variances[i, j, k])
+                    (isfinite(val) && val >= 0.0) || throw(
+                        SensitivityValidationError(
+                            "within_variances contains invalid value $(within_variances[i, j, k]) at ($i, $j, $k); expected finite and non-negative"
+                        )
+                    )
+                    acc_j += wv[i] * val
+                end
+                acc_k += wj * acc_j
+            end
+            total += wk * acc_k
+        end
+        return total
+    end
+    throw(
+        SensitivityValidationError(
+            "within_variances must be nothing, a non-negative Real, or an (n_v, n_u, n_c) " *
+                "array of non-negative reals; got $(typeof(within_variances))"
+        )
+    )
+end
+
 # ==============================================================================
 # Core Exact Weighted 3-Way Functional ANOVA & 3-Player Shapley Decomposition
 # ==============================================================================
@@ -375,12 +430,14 @@ end
                       v_weights = nothing,
                       u_weights = nothing,
                       conception_weights = nothing,
-                      conception_names = nothing) -> ThreeAxisDecompositionResult
+                      conception_names = nothing,
+                      within_variances = nothing) -> ThreeAxisDecompositionResult
     vuc_decomposition(f, v_draws, u_draws, conceptions;
                       v_weights = nothing,
                       u_weights = nothing,
                       conception_weights = nothing,
-                      conception_names = nothing) -> ThreeAxisDecompositionResult
+                      conception_names = nothing,
+                      within_variances = nothing) -> ThreeAxisDecompositionResult
 
 Perform an exact closed-form three-axis ``(V, U, C)`` variance and 3-player Shapley
 decomposition on an `(n_v, n_u, n_c)` factorial outcome tensor `Y` (or by evaluating
@@ -403,6 +460,29 @@ orthogonal functional ANOVA variance components are exact and non-negative, sati
 - ``\\phi_V + \\phi_U + \\phi_C = 1`` whenever ``V_{\\mathrm{tot}} > 0``;
 - ``0 \\le S_i \\le \\phi_i \\le S_{Ti} \\le 1`` for every ``i \\in \\{V, U, C\\}``.
 
+# Rao–Blackwellised Stochastic Models (`within_variances`)
+When `Y` (or `f(v, u, c)`) supplies Rao–Blackwellised conditional expectations
+``\\mathbb{E}[Y \\mid V, U, C]`` rather than raw stochastic draws, omitting
+`within_variances` silently changes the estimand from the variance of ``Y`` to the variance
+of ``\\mathbb{E}[Y \\mid V, U, C]``, deleting demographic or process stochasticity that was
+integrated out inside the simulator.
+
+Pass `within_variances` (a non-negative scalar, an `(n_v, n_u, n_c)` array of non-negative
+conditional variances ``\\mathrm{Var}(Y \\mid V = v_i, U = u_j, C = c_k)``, or—in the
+callable overload—a function `(v, u, c) -> Real`) to add the exact weighted residual
+aleatory variance ``V_{\\text{within}} = \\mathbb{E}[\\mathrm{Var}(Y \\mid V, U, C)]`` back
+into the aleatory axis `V` via the Law of Total Variance:
+
+```math
+\\mathrm{Var}(Y) = \\mathrm{Var}(\\mathbb{E}[Y \\mid V, U, C]) + \\mathbb{E}[\\mathrm{Var}(Y \\mid V, U, C)].
+```
+
+This recovers the exact unconditional total variance ``\\mathrm{Var}(Y)``, exact
+``(S_U, S_C, V_{UC})``, exact total aleatory share
+``S_{TV} = \\mathbb{E}_{U, C}[\\mathrm{Var}(Y \\mid U, C)] / \\mathrm{Var}(Y)``, and exact
+3-player Shapley shares for additive residual aleatory noise—even when `n_v == 1` (all
+aleatory stochasticity integrated out analytically).
+
 In the callable overload `vuc_decomposition(f, v_draws, u_draws, conceptions; ...)`,
 `v_draws` and `u_draws` may each be an `AbstractVector` of draw values, an `AbstractMatrix`
 (rows as draws), a `Tuple`, or a `NamedTuple` of equal-length draw vectors; `conceptions`
@@ -414,7 +494,8 @@ function vuc_decomposition(
         v_weights = nothing,
         u_weights = nothing,
         conception_weights = nothing,
-        conception_names::Union{Nothing, AbstractVector} = nothing
+        conception_names::Union{Nothing, AbstractVector} = nothing,
+        within_variances = nothing
     )::ThreeAxisDecompositionResult
     n_v, n_u, n_c = size(Y)
     (n_v >= 1 && n_u >= 1 && n_c >= 1) ||
@@ -428,6 +509,7 @@ function vuc_decomposition(
     wv = _normalize_axis_weights(v_weights, n_v, "v_weights")
     wu = _normalize_axis_weights(u_weights, n_u, "u_weights")
     wc = _resolve_conception_weights(conception_weights, c_names)
+    v_within = _resolve_vuc_within_variance(within_variances, wv, wu, wc, n_v, n_u, n_c)
 
     Yf = Array{Float64, 3}(undef, n_v, n_u, n_c)
     @inbounds for k in 1:n_c, j in 1:n_u, i in 1:n_v
@@ -616,6 +698,7 @@ function vuc_decomposition(
         end
     end
 
+    v_v += v_within
     v_tot = v_v + v_u + v_c + v_vu + v_vc + v_uc + v_vuc
     zero_thresh = 1.0e-30 * max(1.0, mu1 * mu1)
 
@@ -662,7 +745,8 @@ function vuc_decomposition(
         v_weights = nothing,
         u_weights = nothing,
         conception_weights = nothing,
-        conception_names::Union{Nothing, AbstractVector} = nothing
+        conception_names::Union{Nothing, AbstractVector} = nothing,
+        within_variances = nothing
     )::ThreeAxisDecompositionResult
     v_vec = _extract_axis_draws(v_draws, "v_draws")
     u_vec = _extract_axis_draws(u_draws, "u_draws")
@@ -699,11 +783,41 @@ function vuc_decomposition(
         end
     end
 
+    wv_arg = if within_variances === nothing || within_variances isa Real ||
+            within_variances isa AbstractArray{<:Real, 3}
+        within_variances
+    else
+        V_arr = Array{Float64, 3}(undef, n_v, n_u, n_c)
+        for k in 1:n_c
+            ck = c_vals[k]
+            for j in 1:n_u
+                uj = u_vec[j]
+                for i in 1:n_v
+                    val = within_variances(v_vec[i], uj, ck)
+                    val isa Real || throw(
+                        SensitivityValidationError(
+                            "within_variances(v, u, c) must return a Real scalar, got $(typeof(val)) at ($i, $j, $k)"
+                        )
+                    )
+                    vf = Float64(val)
+                    (isfinite(vf) && vf >= 0.0) || throw(
+                        SensitivityValidationError(
+                            "within_variances(v, u, c) returned invalid value $val at ($i, $j, $k); expected finite and non-negative"
+                        )
+                    )
+                    V_arr[i, j, k] = vf
+                end
+            end
+        end
+        V_arr
+    end
+
     return vuc_decomposition(
         Y;
         v_weights = v_weights,
         u_weights = u_weights,
         conception_weights = conception_weights,
-        conception_names = c_names
+        conception_names = c_names,
+        within_variances = wv_arg
     )
 end

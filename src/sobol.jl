@@ -427,7 +427,9 @@ total-order (`total_order`) indices.
 - `second_order_ci`: optional symmetric matrix of second-order bootstrap CIs.
 - `estimator::Symbol`: `:jansen` (matching CRAN `sensobol`), `:saltelli` (matching Python
   `SALib.analyze.sobol`), or `:soboljansen` (matching CRAN `sensitivity::soboljansen`).
-- `variance::Float64`: estimated total output variance `V(Y)`.
+- `variance::Float64`: estimated total output variance `V(Y)`. When `within_variances` is
+  supplied to [`sobol_indices`](@ref) for a Rao–Blackwellised stochastic model, equals the
+  unconditional Law-of-Total-Variance denominator `Var(E[Y | X]) + E[Var(Y | X)]`.
 - `n_samples::Int`: base sample size `N`.
 - `n_evaluations::Int`: total number of model evaluations.
 - `n_boot::Int`: number of bootstrap resamples (`0` if CIs disabled).
@@ -505,12 +507,73 @@ function Tables.rows(r::SobolResult)
     return out
 end
 
+function _validate_within_var_vector(
+        v::AbstractVector{<:Real}, expected_len::Int, label::AbstractString
+    )::Vector{Float64}
+    length(v) == expected_len || throw(
+        SensitivityValidationError(
+            "$label length ($(length(v))) must equal $expected_len"
+        )
+    )
+    out = Vector{Float64}(undef, expected_len)
+    @inbounds for k in 1:expected_len
+        vk = Float64(v[k])
+        (isfinite(vk) && vk >= 0.0) || throw(
+            SensitivityValidationError(
+                "$label[$k] must be finite and non-negative, got $(v[k])"
+            )
+        )
+        out[k] = vk
+    end
+    return out
+end
+
+function _resolve_sobol_within_variances(within_variances, N::Int)
+    if within_variances === nothing
+        return false, 0.0, nothing, nothing
+    elseif within_variances isa Real
+        vf = Float64(within_variances)
+        (isfinite(vf) && vf >= 0.0) || throw(
+            SensitivityValidationError(
+                "within_variances must be finite and non-negative, got $within_variances"
+            )
+        )
+        return true, vf, nothing, nothing
+    elseif within_variances isa AbstractVector{<:Real}
+        len = length(within_variances)
+        if len == N
+            vA = _validate_within_var_vector(within_variances, N, "within_variances")
+            return true, 0.0, vA, nothing
+        elseif len == 2 * N
+            v_all = _validate_within_var_vector(within_variances, 2 * N, "within_variances")
+            return true, 0.0, v_all[1:N], v_all[(N + 1):(2 * N)]
+        else
+            throw(
+                SensitivityValidationError(
+                    "within_variances vector length ($len) must equal N ($N) or 2N ($(2 * N))"
+                )
+            )
+        end
+    elseif within_variances isa Tuple{AbstractVector{<:Real}, AbstractVector{<:Real}}
+        vA = _validate_within_var_vector(within_variances[1], N, "within_variances[1]")
+        vB = _validate_within_var_vector(within_variances[2], N, "within_variances[2]")
+        return true, 0.0, vA, vB
+    end
+    throw(
+        SensitivityValidationError(
+            "within_variances must be nothing, a non-negative Real, a vector of length N or 2N, " *
+                "or a 2-tuple (vA, vB) of length-N vectors; got $(typeof(within_variances))"
+        )
+    )
+end
+
 function _sobol_point_estimates(
         yA::AbstractVector{Float64},
         yB::AbstractVector{Float64},
         yAB::AbstractMatrix{Float64},
         yBA::Union{Nothing, AbstractMatrix{Float64}},
-        estimator::Symbol
+        estimator::Symbol,
+        V_within::Float64 = 0.0
     )
     N = length(yA)
     d = size(yAB, 2)
@@ -518,8 +581,8 @@ function _sobol_point_estimates(
     ST = zeros(Float64, d)
     S2 = yBA === nothing ? nothing : zeros(Float64, d, d)
 
-    # Output variance matching each estimator's exact finite-sample convention
-    V = if estimator === :saltelli
+    # Conditional-mean variance Var(E[Y | X]) matching each estimator's finite-sample convention
+    V_mu = if estimator === :saltelli
         # Matches Python SALib.analyze.sobol: np.var(np.r_[A, B], ddof=0)
         f0 = (sum(yA) + sum(yB)) / (2 * N)
         acc = 0.0
@@ -543,6 +606,9 @@ function _sobol_point_estimates(
         # :soboljansen — matches CRAN sensitivity::soboljansen exactly (var(yA), ddof=1)
         Statistics.var(yA; corrected = true)
     end
+
+    # Law of Total Variance: Var(Y) = Var(E[Y | X]) + E[Var(Y | X)]
+    V = V_mu + V_within
 
     if !(V > eps(Float64))
         return S1, ST, S2, V
@@ -601,7 +667,7 @@ function _sobol_point_estimates(
                 acc1 += diffB * diffB
                 accT += diffA * diffA
             end
-            S1[i] = (V - acc1 * inv_2N) / V
+            S1[i] = (V_mu - acc1 * inv_2N) / V
             ST[i] = (accT * inv_2N) / V
         end
         if yBA !== nothing && S2 !== nothing
@@ -613,7 +679,7 @@ function _sobol_point_estimates(
                         d2 = yBA[k, j] - yAB[k, i]
                         acc2 += 0.5 * (d1 * d1 + d2 * d2)
                     end
-                    v_closed = V - acc2 * inv_2N
+                    v_closed = V_mu - acc2 * inv_2N
                     sij = v_closed / V - S1[i] - S1[j]
                     S2[i, j] = sij
                     S2[j, i] = sij
@@ -633,7 +699,7 @@ function _sobol_point_estimates(
                 acc1 += diffB * diffB
                 accT += diffA * diffA
             end
-            S1[i] = (V - acc1 * inv_denom) / V
+            S1[i] = (V_mu - acc1 * inv_denom) / V
             ST[i] = (accT * inv_denom) / V
         end
         if yBA !== nothing && S2 !== nothing
@@ -645,7 +711,7 @@ function _sobol_point_estimates(
                         d2 = yBA[k, j] - yAB[k, i]
                         acc2 += 0.5 * (d1 * d1 + d2 * d2)
                     end
-                    v_closed = V - acc2 * inv_denom
+                    v_closed = V_mu - acc2 * inv_denom
                     sij = v_closed / V - S1[i] - S1[j]
                     S2[i, j] = sij
                     S2[j, i] = sij
@@ -658,11 +724,12 @@ function _sobol_point_estimates(
 end
 
 """
-    sobol_indices(yA, yB, yAB; yBA = nothing, estimator = :jansen, n_boot = 0,
-                  level = 0.95, names = nothing, rng = Xoshiro(1)) -> SobolResult
+    sobol_indices(yA, yB, yAB; yBA = nothing, within_variances = nothing,
+                  estimator = :jansen, n_boot = 0, level = 0.95, names = nothing,
+                  rng = Xoshiro(1)) -> SobolResult
     sobol_indices(f, dists_or_bounds; N = 2048, estimator = :jansen, second_order = false,
                   qmc = true, n_boot = 200, level = 0.95, names = nothing, skip = 1,
-                  rng = Xoshiro(1)) -> SobolResult
+                  within_variances = nothing, rng = Xoshiro(1)) -> SobolResult
 
 Estimate first-order (`S_i`), total-order (`S_{Ti}`), and optional second-order (`S_{ij}`)
 Sobol variance-based global sensitivity indices with percentile bootstrap confidence
@@ -678,6 +745,29 @@ intervals.
 - `:soboljansen`: Jansen (1999) estimator using `var(yA)` and `(2N - 1)` denominator,
   matching CRAN `sensitivity::soboljansen` to machine precision.
 
+# Rao–Blackwellised Stochastic Models (`within_variances`)
+When evaluating a stochastic ecological simulator via its Rao–Blackwellised conditional
+expectation ``\\mu(X) = \\mathbb{E}[Y \\mid X]``, feeding raw conditional expectations into
+`sobol_indices` without `within_variances` silently changes the estimand from the variance
+of the stochastic outcome ``Y`` to the variance of the conditional expectation
+``\\mathbb{E}[Y \\mid X]``, artificially shrinking the denominator from
+``\\mathrm{Var}(Y)`` to ``\\mathrm{Var}(\\mathbb{E}[Y \\mid X])`` and inflating every index.
+
+Supply `within_variances` representing the eliminated conditional variance
+``\\sigma^2(X) = \\mathrm{Var}(Y \\mid X) \\ge 0`` to restore the exact unconditional
+Law-of-Total-Variance denominator:
+
+```math
+\\mathrm{Var}(Y) = \\mathrm{Var}(\\mathbb{E}[Y \\mid X]) + \\mathbb{E}[\\mathrm{Var}(Y \\mid X)].
+```
+
+By the tower property, first-order (`V_i(Y) = V_i(\\mu)`) and second-order
+(`V_{ij}(Y) = V_{ij}(\\mu)`) numerators are preserved identically (and `V_{Ti}(Y) = V_{Ti}(\\mu)`
+holds exactly for additive/homoscedastic residual stochasticity). `within_variances` may be
+a non-negative scalar, a length-`N` vector on block `A`, a length-`2N` vector on `[A; B]`,
+a `(vA, vB)` tuple of length-`N` vectors, or—in the callable overload—a function
+`v(x) -> Real` returning ``\\mathrm{Var}(Y \\mid X = x)``.
+
 In the matrix-input overload, `yA` and `yB` are length-`N` vectors of model outputs on
 blocks `A` and `B`, `yAB` is an `N × d` matrix whose column `i` is `f(AB_i)` (`A` with
 column `i` from `B`), and optional `yBA` is an `N × d` matrix whose column `i` is
@@ -688,6 +778,7 @@ function sobol_indices(
         yB::AbstractVector{<:Real},
         yAB::AbstractMatrix{<:Real};
         yBA::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+        within_variances = nothing,
         estimator::Symbol = :jansen,
         n_boot::Integer = 0,
         level::Real = 0.95,
@@ -731,8 +822,19 @@ function sobol_indices(
         throw(SensitivityValidationError("model output yBA must be finite"))
     end
 
+    has_within, within_scalar, vAf, vBf = _resolve_sobol_within_variances(within_variances, N)
+    V_within = if !has_within
+        0.0
+    elseif vAf === nothing
+        within_scalar
+    elseif vBf === nothing
+        Statistics.mean(vAf)
+    else
+        0.5 * (Statistics.mean(vAf) + Statistics.mean(vBf))
+    end
+
     pnames = _default_names(d, names)
-    S1, ST, S2, V = _sobol_point_estimates(yAf, yBf, yABf, yBAf, estimator)
+    S1, ST, S2, V = _sobol_point_estimates(yAf, yBf, yABf, yBAf, estimator, V_within)
 
     s1_ci = nothing
     st_ci = nothing
@@ -764,7 +866,27 @@ function sobol_indices(
                     yBA_b[k, j] = yBAf[idx[k], j]
                 end
             end
-            bs1, bst, bs2, _ = _sobol_point_estimates(yA_b, yB_b, yAB_b, yBA_b, estimator)
+            v_within_b = if !has_within
+                0.0
+            elseif vAf === nothing
+                within_scalar
+            elseif vBf === nothing
+                acc_v = 0.0
+                @inbounds for k in 1:N
+                    acc_v += vAf[idx[k]]
+                end
+                acc_v / N
+            else
+                acc_v = 0.0
+                @inbounds for k in 1:N
+                    ik = idx[k]
+                    acc_v += vAf[ik] + vBf[ik]
+                end
+                acc_v / (2 * N)
+            end
+            bs1, bst, bs2, _ = _sobol_point_estimates(
+                yA_b, yB_b, yAB_b, yBA_b, estimator, v_within_b
+            )
             @inbounds for j in 1:d
                 boot_S1[b, j] = bs1[j]
                 boot_ST[b, j] = bst[j]
@@ -830,6 +952,7 @@ function sobol_indices(
         level::Real = 0.95,
         names::Union{Nothing, AbstractVector} = nothing,
         skip::Integer = 1,
+        within_variances = nothing,
         rng::AbstractRNG = Xoshiro(1)
     )::SobolResult
     design = saltelli_matrices(
@@ -850,8 +973,18 @@ function sobol_indices(
     else
         nothing
     end
+    wv_arg = if within_variances === nothing || within_variances isa Real ||
+            within_variances isa AbstractVector || within_variances isa Tuple
+        within_variances
+    else
+        vA = _eval_rows(within_variances, design.A)
+        vB = _eval_rows(within_variances, design.B)
+        (vA, vB)
+    end
     return sobol_indices(
-        yA, yB, yAB; yBA, estimator, n_boot, level, names = design.names, rng
+        yA, yB, yAB;
+        yBA, within_variances = wv_arg, estimator, n_boot, level,
+        names = design.names, rng
     )
 end
 

@@ -67,6 +67,95 @@ function _collapse_v_column(
     throw(SensitivityValidationError("stat must be :mean, :median, or :sd, got :$stat"))
 end
 
+function _resolve_mc2d_within_variance(
+        within_variances, nsv::Int, nsu::Int, vi::Int
+    )::Float64
+    if within_variances === nothing
+        return 0.0
+    elseif within_variances isa Real
+        vf = Float64(within_variances)
+        (isfinite(vf) && vf >= 0.0) || throw(
+            SensitivityValidationError(
+                "within_variances must be finite and non-negative, got $within_variances"
+            )
+        )
+        return vf
+    elseif within_variances isa AbstractMatrix{<:Real}
+        size(within_variances) == (nsv, nsu) || throw(
+            SensitivityValidationError(
+                "size(within_variances) ($(size(within_variances))) must match (nsv, nsu) (($nsv, $nsu))"
+            )
+        )
+        acc = 0.0
+        @inbounds for u in 1:nsu, v in 1:nsv
+            val = Float64(within_variances[v, u])
+            (isfinite(val) && val >= 0.0) || throw(
+                SensitivityValidationError(
+                    "within_variances[$v, $u] must be finite and non-negative, got $(within_variances[v, u])"
+                )
+            )
+            acc += val
+        end
+        return acc / (nsv * nsu)
+    elseif within_variances isa AbstractVector{<:Real}
+        length(within_variances) == nsu || throw(
+            SensitivityValidationError(
+                "within_variances vector length ($(length(within_variances))) must match nsu ($nsu)"
+            )
+        )
+        acc = 0.0
+        @inbounds for u in 1:nsu
+            val = Float64(within_variances[u])
+            (isfinite(val) && val >= 0.0) || throw(
+                SensitivityValidationError(
+                    "within_variances[$u] must be finite and non-negative, got $(within_variances[u])"
+                )
+            )
+            acc += val
+        end
+        return acc / nsu
+    elseif within_variances isa MCNode
+        sv = ndvar(within_variances)
+        su = ndunc(within_variances)
+        (sv == 1 || sv == nsv) || throw(
+            SensitivityValidationError(
+                "within_variances MCNode ndvar ($sv) incompatible with mc_out ndvar ($nsv)"
+            )
+        )
+        (su == 1 || su == nsu) || throw(
+            SensitivityValidationError(
+                "within_variances MCNode ndunc ($su) incompatible with mc_out ndunc ($nsu)"
+            )
+        )
+        (1 <= vi <= nvariates(within_variances)) || throw(
+            SensitivityValidationError(
+                "variate $vi out of bounds for within_variances MCNode"
+            )
+        )
+        acc = 0.0
+        @inbounds for u in 1:nsu
+            ju = su == 1 ? 1 : u
+            for v in 1:nsv
+                jv = sv == 1 ? 1 : v
+                val = Float64(within_variances.data[jv, ju, vi])
+                (isfinite(val) && val >= 0.0) || throw(
+                    SensitivityValidationError(
+                        "within_variances MCNode contains invalid value $(within_variances.data[jv, ju, vi])"
+                    )
+                )
+                acc += val
+            end
+        end
+        return acc / (nsv * nsu)
+    end
+    throw(
+        SensitivityValidationError(
+            "within_variances must be nothing, a non-negative Real, an (nsv, nsu) matrix, " *
+                "a length-nsu vector, or a compatible MCNode; got $(typeof(within_variances))"
+        )
+    )
+end
+
 function _mc2d_sensitivity(
         mc_out::MCNode,
         v_nodes,
@@ -77,6 +166,7 @@ function _mc2d_sensitivity(
         lim = (0.025, 0.975),
         variate::Integer = 1,
         shapley_method::Symbol = :knn,
+        within_variances = nothing,
         rng::AbstractRNG = Xoshiro(1)
     )::MC2DSensitivityResult
     method in (:prcc, :spearman, :shapley) ||
@@ -157,7 +247,8 @@ function _mc2d_sensitivity(
         u_vars[u] = ss / nsv
     end
     grand_mean /= nsu
-    v_var = Statistics.mean(u_vars)
+    v_within = _resolve_mc2d_within_variance(within_variances, nsv, nsu, vi)
+    v_var = Statistics.mean(u_vars) + v_within
     u_var = 0.0
     @inbounds for u in 1:nsu
         d = u_means[u] - grand_mean
@@ -269,23 +360,35 @@ function _mc2d_sensitivity(
         output::Symbol;
         v_inputs::Union{Nothing, AbstractVector{Symbol}} = nothing,
         u_inputs::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        within_variances = nothing,
         kwargs...
     )::MC2DSensitivityResult
     haskey(model, output) || throw(KeyError(output))
     out_nd = model[output]
+    wv_resolved = within_variances isa Symbol ? model[within_variances] : within_variances
+    skip_key = within_variances isa Symbol ? within_variances : nothing
     v_keys = if v_inputs === nothing
-        Symbol[n for n in keys(model) if n !== output && model[n].type === :V]
+        Symbol[
+            n for n in keys(model)
+                if n !== output && n !== skip_key && model[n].type === :V
+        ]
     else
         collect(Symbol, v_inputs)
     end
     u_keys = if u_inputs === nothing
-        Symbol[n for n in keys(model) if n !== output && (model[n].type === :U || model[n].type === :VU)]
+        Symbol[
+            n for n in keys(model)
+                if n !== output && n !== skip_key &&
+                (model[n].type === :U || model[n].type === :VU)
+        ]
     else
         collect(Symbol, u_inputs)
     end
     v_pairs = Pair{Symbol, MCNode}[k => model[k] for k in v_keys]
     u_pairs = Pair{Symbol, MCNode}[k => model[k] for k in u_keys]
-    return _mc2d_sensitivity(out_nd, v_pairs, u_pairs; kwargs...)
+    return _mc2d_sensitivity(
+        out_nd, v_pairs, u_pairs; within_variances = wv_resolved, kwargs...
+    )
 end
 
 end # module EcologicalSensitivityExpertElicitationExt

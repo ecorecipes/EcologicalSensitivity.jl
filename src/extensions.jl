@@ -515,15 +515,24 @@ end
 """
     mc2d_sensitivity(mc_out, v_nodes, u_nodes; method = :prcc, stat = :mean,
                      prob = nothing, lim = (0.025, 0.975), variate = 1,
-                     rng = Xoshiro(1)) -> MC2DSensitivityResult
+                     within_variances = nothing, rng = Xoshiro(1)) -> MC2DSensitivityResult
     mc2d_sensitivity(model::ExpertElicitation.MCModel, output::Symbol;
                      v_inputs = nothing, u_inputs = nothing,
-                     kwargs...) -> MC2DSensitivityResult
+                     within_variances = nothing, kwargs...) -> MC2DSensitivityResult
 
 Decompose global sensitivity separately across the aleatory variability dimension (`V`)
 and the epistemic uncertainty dimension (`U`) of a two-dimensional Monte Carlo output
 `mc_out::ExpertElicitation.MCNode`, alongside the exact Law of Total Variance partition
 between aleatory and epistemic variance shares.
+
+When `mc_out` holds Rao–Blackwellised conditional expectations ``\\mathbb{E}[Y \\mid V, U]``
+rather than raw stochastic draws, omitting `within_variances` evaluates the variance of
+``\\mathbb{E}[Y \\mid V, U]`` instead of ``\\mathrm{Var}(Y)``, understating the aleatory
+variance share. Pass `within_variances` (a non-negative scalar, `(nsv, nsu)` matrix,
+length-`nsu` vector, compatible `MCNode`, or node `Symbol` in the `MCModel` overload)
+representing ``\\mathrm{Var}(Y \\mid V, U)`` to restore
+``\\mathrm{Var}(Y) = \\mathrm{Var}(\\mathbb{E}[Y \\mid V, U]) + \\mathbb{E}[\\mathrm{Var}(Y \\mid V, U)]``
+and attribute ``\\mathbb{E}[\\mathrm{Var}(Y \\mid V, U)]`` back to `v_variance_share`.
 
 Supports `method = :prcc` (default, Partial Rank Correlation Coefficients), `:spearman`
 (marginal rank correlations), or `:shapley` (sample-based Shapley effects).

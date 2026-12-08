@@ -50,6 +50,40 @@
         res_mdl = mc2d_sensitivity(mdl, :biomass; method = :prcc)
         @test res_mdl.v_names == [:weather]
         @test res_mdl.u_names == [:growth, :carry]
+
+        # Law of Total Variance support for Rao-Blackwellised mc2d_sensitivity outputs
+        v_extra = 25.0
+        res_rb_s = mc2d_sensitivity(
+            out_vu,
+            (; weather = weather_v, micro = micro_v),
+            (; growth = growth_u, carry = carry_u);
+            method = :prcc, within_variances = v_extra
+        )
+        res_rb_mat = mc2d_sensitivity(
+            out_vu,
+            (; weather = weather_v, micro = micro_v),
+            (; growth = growth_u, carry = carry_u);
+            method = :prcc, within_variances = fill(v_extra, nsv, nsu)
+        )
+        res_rb_vec = mc2d_sensitivity(
+            out_vu,
+            (; weather = weather_v, micro = micro_v),
+            (; growth = growth_u, carry = carry_u);
+            method = :prcc, within_variances = fill(v_extra, nsu)
+        )
+        v_raw_comp = res_prcc.v_variance_share * res_prcc.total_variance
+        u_raw_comp = res_prcc.u_variance_share * res_prcc.total_variance
+        tot_rb_ex = res_prcc.total_variance + v_extra
+        for rr in (res_rb_s, res_rb_mat, res_rb_vec)
+            @test isapprox(rr.total_variance, tot_rb_ex; rtol = 1.0e-13)
+            @test isapprox(rr.v_variance_share, (v_raw_comp + v_extra) / tot_rb_ex; atol = 1.0e-13)
+            @test isapprox(rr.u_variance_share, u_raw_comp / tot_rb_ex; atol = 1.0e-13)
+            @test isapprox(rr.v_variance_share + rr.u_variance_share, 1.0; atol = 1.0e-14)
+        end
+        @test_throws SensitivityValidationError mc2d_sensitivity(
+            out_vu, (; weather = weather_v), (; growth = growth_u);
+            within_variances = -1.0
+        )
     end
 
     # --------------------------------------------------------------------------

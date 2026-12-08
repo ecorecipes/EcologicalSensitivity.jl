@@ -129,4 +129,90 @@
     @test_throws SensitivityValidationError sobol_indices(
         ones(16), ones(16), ones(16, 2); estimator = :bogus
     )
+
+    # 7. Law of Total Variance support for Rao-Blackwellised outputs (`within_variances`)
+    @testset "Rao-Blackwellised within_variances (Law of Total Variance)" begin
+        # Exact analytical Gaussian model: Y = a1*X1 + a2*X2 + a3*X3 + eps
+        # X_i ~ N(0, 1) independent, Var(eps | X) = sigma_eps^2 = 6.25
+        a1, a2, a3 = 2.0, 1.5, 0.5
+        sig2 = 6.25
+        v_mu_ex = a1^2 + a2^2 + a3^2 # 6.5
+        v_tot_ex = v_mu_ex + sig2    # 12.75
+        s_ex = Float64[a1^2 / v_tot_ex, a2^2 / v_tot_ex, a3^2 / v_tot_ex]
+        dists_g = (; x1 = Normal(0.0, 1.0), x2 = Normal(0.0, 1.0), x3 = Normal(0.0, 1.0))
+        mu_fn(x) = a1 * x[1] + a2 * x[2] + a3 * x[3]
+
+        des = saltelli_matrices(dists_g, 4096; qmc = true, second_order = true)
+        yA = Float64[mu_fn(view(des.A, k, :)) for k in 1:(des.N)]
+        yB = Float64[mu_fn(view(des.B, k, :)) for k in 1:(des.N)]
+        yAB = hcat([Float64[mu_fn(view(des.AB[j], k, :)) for k in 1:(des.N)] for j in 1:3]...)
+        yBA = hcat([Float64[mu_fn(view(des.BA[j], k, :)) for k in 1:(des.N)] for j in 1:3]...)
+
+        for est in (:jansen, :saltelli, :soboljansen)
+            r_raw = sobol_indices(yA, yB, yAB; yBA, estimator = est, n_boot = 0)
+            r_rb = sobol_indices(
+                yA, yB, yAB; yBA, within_variances = sig2, estimator = est, n_boot = 0
+            )
+            # Exact algebraic Law of Total Variance & S1/ST rescaling
+            @test isapprox(r_rb.variance, r_raw.variance + sig2; rtol = 1.0e-13)
+            ratio = r_raw.variance / r_rb.variance
+            @test isapprox(r_rb.first_order, r_raw.first_order .* ratio; atol = 1.0e-13)
+            @test isapprox(r_rb.total_order, r_raw.total_order .* ratio; atol = 1.0e-13)
+            @test isapprox(r_rb.second_order, r_raw.second_order .* ratio; atol = 1.0e-13)
+            # Analytical Gaussian agreement
+            @test isapprox(r_rb.variance, v_tot_ex; rtol = 0.02)
+            @test maximum(abs.(r_rb.first_order .- s_ex)) < 0.015
+            @test maximum(abs.(r_rb.total_order .- s_ex)) < 0.015
+        end
+
+        # Vector (length N, length 2N), tuple (vA, vB), and callable heteroscedastic variance
+        # Heteroscedastic: Var(Y | X) = 1.0 + X1^2 -> E[Var(Y | X)] = 2.0, Var(Y) = 8.5
+        v_het_ex = v_mu_ex + 2.0
+        s_het_ex = Float64[a1^2 / v_het_ex, a2^2 / v_het_ex, a3^2 / v_het_ex]
+        r_call = sobol_indices(
+            mu_fn, dists_g;
+            N = 4096, estimator = :jansen, n_boot = 40,
+            within_variances = x -> 1.0 + x[1]^2, rng = Xoshiro(21)
+        )
+        @test isapprox(r_call.variance, v_het_ex; rtol = 0.02)
+        @test maximum(abs.(r_call.first_order .- s_het_ex)) < 0.015
+        @test r_call.first_order_ci !== nothing
+        @test all(ci -> ci[1] <= ci[2], r_call.first_order_ci)
+
+        vA = Float64[1.0 + des.A[k, 1]^2 for k in 1:(des.N)]
+        vB = Float64[1.0 + des.B[k, 1]^2 for k in 1:(des.N)]
+        r_tup = sobol_indices(yA, yB, yAB; within_variances = (vA, vB), estimator = :jansen)
+        r_2n = sobol_indices(
+            yA, yB, yAB; within_variances = vcat(vA, vB), estimator = :jansen
+        )
+        r_1n = sobol_indices(yA, yB, yAB; within_variances = vA, estimator = :jansen, n_boot = 20)
+        @test isapprox(r_tup.variance, r_2n.variance; atol = 1.0e-14)
+        @test isapprox(r_tup.first_order, r_2n.first_order; atol = 1.0e-14)
+        @test isapprox(r_1n.variance, v_het_ex; rtol = 0.025)
+        @test r_1n.first_order_ci !== nothing
+
+        # Pure stochastic noise (constant conditional mean, positive within_variances)
+        r_noise = sobol_indices(
+            fill(5.0, 32), fill(5.0, 32), fill(5.0, 32, 2); within_variances = 3.0
+        )
+        @test isapprox(r_noise.variance, 3.0; atol = 1.0e-14)
+        @test all(==(0.0), r_noise.first_order)
+        @test all(==(0.0), r_noise.total_order)
+
+        # Validation errors for invalid within_variances
+        @test_throws SensitivityValidationError sobol_indices(
+            yA, yB, yAB; within_variances = -1.0
+        )
+        @test_throws SensitivityValidationError sobol_indices(
+            yA, yB, yAB; within_variances = NaN
+        )
+        @test_throws SensitivityValidationError sobol_indices(
+            yA, yB, yAB; within_variances = fill(1.0, 5)
+        )
+        v_bad = copy(vA)
+        v_bad[1] = -0.1
+        @test_throws SensitivityValidationError sobol_indices(
+            yA, yB, yAB; within_variances = v_bad
+        )
+    end
 end

@@ -136,6 +136,95 @@
         @test isapprox(r_shift.shapley.V, rw.shapley.V; atol = 1.0e-8)
         @test isapprox(r_shift.shapley.U, rw.shapley.U; atol = 1.0e-8)
         @test isapprox(r_shift.shapley.C, rw.shapley.C; atol = 1.0e-8)
+
+        # Law of Total Variance support for Rao-Blackwellised conditional expectations
+        sig2 = 3.5
+        vtot_rb = vtot_ex + sig2
+        r_rb_scalar = vuc_decomposition(
+            f_gauss, gh_nodes, gh_nodes, gh_nodes;
+            v_weights = gh_weights, u_weights = gh_weights, conception_weights = gh_weights,
+            within_variances = sig2
+        )
+        r_rb_fn = vuc_decomposition(
+            f_gauss, gh_nodes, gh_nodes, gh_nodes;
+            v_weights = gh_weights, u_weights = gh_weights, conception_weights = gh_weights,
+            within_variances = (v, u, c) -> sig2
+        )
+        Y_gh = [f_gauss(vi, ui, ci) for vi in gh_nodes, ui in gh_nodes, ci in gh_nodes]
+        r_rb_arr = vuc_decomposition(
+            Y_gh;
+            v_weights = gh_weights, u_weights = gh_weights, conception_weights = gh_weights,
+            within_variances = fill(sig2, 3, 3, 3)
+        )
+        for r_rb in (r_rb_scalar, r_rb_fn, r_rb_arr)
+            @test isapprox(r_rb.total_variance, vtot_rb; rtol = 1.0e-13)
+            @test isapprox(r_rb.first_order.V, (vv_ex + sig2) / vtot_rb; atol = 1.0e-13)
+            @test isapprox(r_rb.first_order.U, vu_ex / vtot_rb; atol = 1.0e-13)
+            @test isapprox(r_rb.first_order.C, vc_ex / vtot_rb; atol = 1.0e-13)
+            @test isapprox(
+                r_rb.total_effect.V,
+                (vv_ex + sig2 + vvu_ex + vvc_ex + vvuc_ex) / vtot_rb;
+                atol = 1.0e-13
+            )
+            @test isapprox(
+                r_rb.shapley.V,
+                (vv_ex + sig2 + 0.5 * vvu_ex + 0.5 * vvc_ex + vvuc_ex / 3.0) / vtot_rb;
+                atol = 1.0e-13
+            )
+            @test isapprox(
+                r_rb.shapley.V + r_rb.shapley.U + r_rb.shapley.C, 1.0; atol = 1.0e-14
+            )
+            for ax in (:V, :U, :C)
+                @test 0.0 <= getfield(r_rb.first_order, ax) <=
+                    getfield(r_rb.shapley, ax) <=
+                    getfield(r_rb.total_effect, ax) <= 1.0 + 1.0e-15
+            end
+        end
+
+        # Heteroscedastic conditional variance: E[1 + 0.5*V^2 + 0.25*U^2 + 0.25*C^2] = 2.0
+        r_het = vuc_decomposition(
+            f_gauss, gh_nodes, gh_nodes, gh_nodes;
+            v_weights = gh_weights, u_weights = gh_weights, conception_weights = gh_weights,
+            within_variances = (v, u, c) -> 1.0 + 0.5 * v^2 + 0.25 * u^2 + 0.25 * c^2
+        )
+        vtot_het = vtot_ex + 2.0
+        @test isapprox(r_het.total_variance, vtot_het; rtol = 1.0e-13)
+        @test isapprox(r_het.first_order.U, vu_ex / vtot_het; atol = 1.0e-13)
+        @test isapprox(r_het.first_order.C, vc_ex / vtot_het; atol = 1.0e-13)
+        @test isapprox(
+            r_het.total_effect.V,
+            (vv_ex + 2.0 + vvu_ex + vvc_ex + vvuc_ex) / vtot_het;
+            atol = 1.0e-13
+        )
+
+        # Fully Rao-Blackwellised V axis (n_v == 1): recovers exact aleatory share!
+        Y_nv1 = [a_u * ui + a_c * ci for _ in 1:1, ui in gh_nodes, ci in gh_nodes]
+        r_nv1_no_wv = vuc_decomposition(
+            Y_nv1; u_weights = gh_weights, conception_weights = gh_weights
+        )
+        @test r_nv1_no_wv.aleatory_share == 0.0
+        r_nv1_rb = vuc_decomposition(
+            Y_nv1;
+            u_weights = gh_weights, conception_weights = gh_weights,
+            within_variances = 4.0
+        )
+        vt_nv1 = a_u^2 + a_c^2 + 4.0
+        @test isapprox(r_nv1_rb.total_variance, vt_nv1; rtol = 1.0e-13)
+        @test isapprox(r_nv1_rb.aleatory_share, 4.0 / vt_nv1; atol = 1.0e-13)
+        @test isapprox(r_nv1_rb.first_order.V, 4.0 / vt_nv1; atol = 1.0e-13)
+        @test isapprox(r_nv1_rb.total_effect.V, 4.0 / vt_nv1; atol = 1.0e-13)
+        @test isapprox(r_nv1_rb.first_order.U, a_u^2 / vt_nv1; atol = 1.0e-13)
+        @test isapprox(r_nv1_rb.first_order.C, a_c^2 / vt_nv1; atol = 1.0e-13)
+
+        # Validation errors on invalid within_variances
+        @test_throws SensitivityValidationError vuc_decomposition(Y_gh; within_variances = -0.5)
+        @test_throws SensitivityValidationError vuc_decomposition(
+            Y_gh; within_variances = fill(1.0, 2, 3, 3)
+        )
+        @test_throws SensitivityValidationError vuc_decomposition(
+            f_gauss, gh_nodes, gh_nodes, gh_nodes;
+            within_variances = (v, u, c) -> -1.0
+        )
     end
 
     # --------------------------------------------------------------------------
