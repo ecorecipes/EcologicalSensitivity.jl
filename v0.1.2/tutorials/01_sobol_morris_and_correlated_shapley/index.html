@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs · EcologicalSensitivity.jl</title><meta name="title" content="Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs · EcologicalSensitivity.jl"/><meta property="og:title" content="Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs · EcologicalSensitivity.jl"/><meta property="twitter:title" content="Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs · EcologicalSensitivity.jl"/><meta name="description" content="Documentation for EcologicalSensitivity.jl."/><meta property="og:description" content="Documentation for EcologicalSensitivity.jl."/><meta property="twitter:description" content="Documentation for EcologicalSensitivity.jl."/><meta property="og:url" content="https://ecorecipes.github.io/EcologicalSensitivity.jl/tutorials/01_sobol_morris_and_correlated_shapley/"/><meta property="twitter:url" content="https://ecorecipes.github.io/EcologicalSensitivity.jl/tutorials/01_sobol_morris_and_correlated_shapley/"/><link rel="canonical" href="https://ecorecipes.github.io/EcologicalSensitivity.jl/tutorials/01_sobol_morris_and_correlated_shapley/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">EcologicalSensitivity.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../guide/">User Guide</a></li><li><span class="tocitem">Tutorials</span><ul><li class="is-active"><a class="tocitem" href>Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs</a><ul class="internal"><li><a class="tocitem" href="#Motivation:-From-Local-Derivatives-to-Global-and-Correlated-Sensitivity"><span>Motivation: From Local Derivatives to Global and Correlated Sensitivity</span></a></li><li><a class="tocitem" href="#Analytical-Verification-on-the-Non-Monotonic-Ishigami-Benchmark"><span>Analytical Verification on the Non-Monotonic Ishigami Benchmark</span></a></li><li><a class="tocitem" href="#Comparing-Sobol,-Morris,-PRCC,-and-Borgonovo-Delta-on-a-Harvested-Population-Model"><span>Comparing Sobol, Morris, PRCC, and Borgonovo Delta on a Harvested Population Model</span></a></li><li><a class="tocitem" href="#Correlated-Inputs:-Why-Sobol-Breaks-Down-and-Shapley-Effects-Restore-Additivity"><span>Correlated Inputs: Why Sobol Breaks Down and Shapley Effects Restore Additivity</span></a></li><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li><li><a class="tocitem" href="../02_second_order_v_vs_u_sensitivity/">Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty</a></li><li><a class="tocitem" href="../03_sensitivity_is_not_research_priority/">Why Sensitivity Analysis Is Not Research Prioritisation: Priority Inversions Between Sensitivity and Value of Information</a></li></ul></li><li><a class="tocitem" href="../../api/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/EcologicalSensitivity.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/EcologicalSensitivity.jl/blob/main/docs/src/tutorials/01_sobol_morris_and_correlated_shapley.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Global-Variance-Based-Sensitivity,-Morris-Screening,-and-Shapley-Effects-Under-Correlated-Ecological-Inputs"><a class="docs-heading-anchor" href="#Global-Variance-Based-Sensitivity,-Morris-Screening,-and-Shapley-Effects-Under-Correlated-Ecological-Inputs">Global Variance-Based Sensitivity, Morris Screening, and Shapley Effects Under Correlated Ecological Inputs</a><a id="Global-Variance-Based-Sensitivity,-Morris-Screening,-and-Shapley-Effects-Under-Correlated-Ecological-Inputs-1"></a><a class="docs-heading-anchor-permalink" href="#Global-Variance-Based-Sensitivity,-Morris-Screening,-and-Shapley-Effects-Under-Correlated-Ecological-Inputs" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#motivation-from-local-derivatives-to-global-and-correlated-sensitivity">Motivation: From Local Derivatives to Global and Correlated Sensitivity</a></li><li><a href="#analytical-verification-on-the-non-monotonic-ishigami-benchmark">Analytical Verification on the Non-Monotonic Ishigami Benchmark</a></li><li><a href="#comparing-sobol-morris-prcc-and-borgonovo-delta-on-a-harvested-population-model">Comparing Sobol, Morris, PRCC, and Borgonovo Delta on a Harvested Population Model</a></li><li><a href="#correlated-inputs-why-sobol-breaks-down-and-shapley-effects-restore-additivity">Correlated Inputs: Why Sobol Breaks Down and Shapley Effects Restore Additivity</a></li></ul><h2 id="Motivation:-From-Local-Derivatives-to-Global-and-Correlated-Sensitivity"><a class="docs-heading-anchor" href="#Motivation:-From-Local-Derivatives-to-Global-and-Correlated-Sensitivity">Motivation: From Local Derivatives to Global and Correlated Sensitivity</a><a id="Motivation:-From-Local-Derivatives-to-Global-and-Correlated-Sensitivity-1"></a><a class="docs-heading-anchor-permalink" href="#Motivation:-From-Local-Derivatives-to-Global-and-Correlated-Sensitivity" title="Permalink"></a></h2><p>Ecological population, community, and ecosystem models combine nonlinear demographic thresholds, multiplicative interactions, and strongly correlated environmental or life-history parameters. Local one-at-a-time derivatives evaluated at a baseline parameter vector miss higher-order interactions, fail across skewed uncertainty bounds, and cannot attribute variance cleanly when inputs co-vary (Saltelli et al. 2010; Song et al. 2016).</p><p><code>EcologicalSensitivity.jl</code> implements a complete pure-Julia global sensitivity workflow cross-validated to machine precision against CRAN R (<code>sensitivity</code>, <code>sensobol</code>; Puy et al. (2022)) and Python (<code>SALib</code>, <code>scipy.stats</code>; Herman and Usher (2017)):</p><ol><li><strong>Quasi-Monte Carlo Sobol / Saltelli / Jansen variance  decomposition</strong> (<code>sobol_sequence</code>, <code>saltelli_matrices</code>,  <code>sobol_indices</code>) using Gray-code Joe &amp; Kuo direction numbers (Joe  and Kuo 2008; Jansen 1999; Saltelli et al. 2010).</li><li><strong>Morris elementary-effects screening</strong> (<code>morris_trajectories</code>,  <code>morris_screening</code>) with Campolongo max-spread trajectory selection  (Morris 1991; Campolongo et al. 2007).</li><li><strong>Rank and moment-independent sensitivity</strong> (<code>prcc</code>,  <code>borgonovo_delta</code>) capturing monotonic partial effects (Marino et  al. 2008) and full density shifts (Borgonovo 2007; Plischke et al.  2013).</li><li><strong>Shapley effects for correlated inputs</strong>  (<code>linear_gaussian_shapley</code>, <code>shapley_effects</code>,  <code>shapley_effects_from_samples</code>), which preserve the exact efficiency  identity <span>$\sum_{i=1}^d \mathrm{Sh}_i = 1$</span> even under strong input  correlations where classical Sobol indices lose additivity (Owen  2014; Song et al. 2016; Broto et al. 2020).</li></ol><p>Companion tutorials extend these methods to <a href="../02_second_order_v_vs_u_sensitivity/">Second-Order (V-vs-U) Sensitivity Decomposition</a> and <a href="../03_sensitivity_is_not_research_priority/">Why Sensitivity Analysis Is Not Research Prioritisation</a>.</p><h2 id="Analytical-Verification-on-the-Non-Monotonic-Ishigami-Benchmark"><a class="docs-heading-anchor" href="#Analytical-Verification-on-the-Non-Monotonic-Ishigami-Benchmark">Analytical Verification on the Non-Monotonic Ishigami Benchmark</a><a id="Analytical-Verification-on-the-Non-Monotonic-Ishigami-Benchmark-1"></a><a class="docs-heading-anchor-permalink" href="#Analytical-Verification-on-the-Non-Monotonic-Ishigami-Benchmark" title="Permalink"></a></h2><p>We begin on the canonical three-parameter Ishigami function <span>$f(x) = \sin(x_1) + 7\sin^2(x_2) + 0.1 x_3^4 \sin(x_1)$</span> over <span>$[-\pi, \pi]^3$</span>, where <span>$x_3$</span> has zero first-order main effect (<span>$S_3 = 0$</span>) yet drives nearly a quarter of total variance through its pure second-order interaction with <span>$x_1$</span> (<span>$S_{13} = S_{T3} \approx 0.2437$</span>).</p><pre><code class="language-julia hljs">include(&quot;../_common.jl&quot;)
+using Distributions
+using EcologicalSensitivity
+using LinearAlgebra
+using Plots
+using Random
+using Statistics
+
+ex_ish = ishigami_exact()
+bounds_ish = (; x1 = (-pi, pi), x2 = (-pi, pi), x3 = (-pi, pi))
+
+res_jansen = sobol_indices(
+    ishigami, bounds_ish;
+    N = 4096, estimator = :jansen, second_order = true, n_boot = 200, rng = Xoshiro(42)
+)
+res_saltelli = sobol_indices(
+    ishigami, bounds_ish;
+    N = 4096, estimator = :saltelli, second_order = true, n_boot = 200, rng = Xoshiro(42)
+)
+
+md_table(
+    [&quot;Parameter&quot;, &quot;Exact S1&quot;, &quot;Jansen S1&quot;, &quot;Saltelli S1&quot;, &quot;Exact ST&quot;, &quot;Jansen ST&quot;, &quot;95% Boot CI (ST)&quot;],
+    [
+        [
+            res_jansen.names[i],
+            ex_ish.first_order[i],
+            res_jansen.first_order[i],
+            res_saltelli.first_order[i],
+            ex_ish.total_order[i],
+            res_jansen.total_order[i],
+            &quot;[$(fmt(res_jansen.total_order_ci[i][1])), $(fmt(res_jansen.total_order_ci[i][2]))]&quot;,
+        ] for i in 1:3
+    ]
+)</code></pre><table><tr><th style="text-align: left">Parameter</th><th style="text-align: right">Exact S1</th><th style="text-align: right">Jansen S1</th><th style="text-align: right">Saltelli S1</th><th style="text-align: right">Exact ST</th><th style="text-align: right">Jansen ST</th><th style="text-align: right">95% Boot CI (ST)</th></tr><tr><td style="text-align: left"><code>:x1</code></td><td style="text-align: right">0.314</td><td style="text-align: right">0.315</td><td style="text-align: right">0.314</td><td style="text-align: right">0.558</td><td style="text-align: right">0.557</td><td style="text-align: right">[0.518, 0.598]</td></tr><tr><td style="text-align: left"><code>:x2</code></td><td style="text-align: right">0.442</td><td style="text-align: right">0.443</td><td style="text-align: right">0.443</td><td style="text-align: right">0.442</td><td style="text-align: right">0.443</td><td style="text-align: right">[0.424, 0.458]</td></tr><tr><td style="text-align: left"><code>:x3</code></td><td style="text-align: right">0.0</td><td style="text-align: right">-0.0</td><td style="text-align: right">-0.0</td><td style="text-align: right">0.244</td><td style="text-align: right">0.243</td><td style="text-align: right">[0.231, 0.257]</td></tr></table><p>Both estimators recover all first-order, total-order, and second-order indices (<code>S13 =</code> 0.243 vs exact 0.244) to within <code>0.001</code> using Gray-code Sobol QMC sequences. Next we track QMC convergence across base sample sizes <span>$N \in \{128, 256, 512, 1024, 2048, 4096\}$</span> alongside a cheap Morris screening plane <span>$(\mu^*, \sigma)$</span> requiring only <span>$r(d+1) = 120$</span> evaluations.</p><pre><code class="language-julia hljs">Ns = [128, 256, 512, 1024, 2048, 4096]
+err_qmc = Float64[]
+err_mc = Float64[]
+for N in Ns
+    rq = sobol_indices(ishigami, bounds_ish; N, qmc = true, estimator = :jansen, n_boot = 0)
+    rm = sobol_indices(
+        ishigami, bounds_ish; N, qmc = false, estimator = :jansen, n_boot = 0,
+        rng = Xoshiro(100 + N)
+    )
+    push!(
+        err_qmc,
+        max(
+            maximum(abs.(rq.first_order .- ex_ish.first_order)),
+            maximum(abs.(rq.total_order .- ex_ish.total_order))
+        )
+    )
+    push!(
+        err_mc,
+        max(
+            maximum(abs.(rm.first_order .- ex_ish.first_order)),
+            maximum(abs.(rm.total_order .- ex_ish.total_order))
+        )
+    )
+end
+
+mor_ish = morris_screening(
+    ishigami, bounds_ish;
+    n_trajectories = 30, n_levels = 6, n_candidates = 150, n_boot = 100, rng = Xoshiro(7)
+)
+
+p1 = plot(
+    Ns, err_qmc;
+    xscale = :log2, yscale = :log10, xticks = (Ns, string.(Ns)),
+    marker = :circle, color = :steelblue,
+    label = &quot;Sobol QMC (Joe-Kuo)&quot;, xlabel = &quot;Base sample size N&quot;,
+    ylabel = &quot;Max |error| across S1, ST&quot;, title = &quot;QMC vs Pseudo-Random Convergence&quot;,
+    legend = :bottomleft
+)
+plot!(p1, Ns, err_mc; marker = :square, linestyle = :dash, color = :darkorange, label = &quot;Crude Monte Carlo&quot;)
+
+p2 = scatter(
+    mor_ish.mu_star, mor_ish.sigma;
+    markersize = 8, color = [:steelblue, :forestgreen, :crimson],
+    xlabel = &quot;Morris mu* (overall effect)&quot;, ylabel = &quot;Morris sigma (nonlinearity / interactions)&quot;,
+    title = &quot;Morris Screening Plane (Ishigami)&quot;, legend = false,
+    xlims = (0, maximum(mor_ish.mu_star) * 1.25), ylims = (0, maximum(mor_ish.sigma) * 1.22)
+)
+for i in 1:3
+    annotate!(
+        p2,
+        mor_ish.mu_star[i] + 0.35,
+        mor_ish.sigma[i] + 0.35,
+        text(String(mor_ish.names[i]), 9, :left)
+    )
+end
+
+png_figure(plot(p1, p2; layout = (1, 2), size = (820, 360)))</code></pre><p><img src="../01_sobol_morris_and_correlated_shapley_files/figure-commonmark/cell-3-output-1.png" alt/></p><p>Morris screening immediately reveals the signature of the Ishigami benchmark at a fraction of the computational cost: <code>x3</code> exhibits massive <span>$\sigma$</span> relative to <span>$\mu^*$</span> (pure interaction with <code>x1</code>), while <code>x2</code> shows strong nonlinearity (<span>$\sigma &gt; 0$</span> from <span>$\sin^2(x_2)$</span>).</p><h2 id="Comparing-Sobol,-Morris,-PRCC,-and-Borgonovo-Delta-on-a-Harvested-Population-Model"><a class="docs-heading-anchor" href="#Comparing-Sobol,-Morris,-PRCC,-and-Borgonovo-Delta-on-a-Harvested-Population-Model">Comparing Sobol, Morris, PRCC, and Borgonovo Delta on a Harvested Population Model</a><a id="Comparing-Sobol,-Morris,-PRCC,-and-Borgonovo-Delta-on-a-Harvested-Population-Model-1"></a><a class="docs-heading-anchor-permalink" href="#Comparing-Sobol,-Morris,-PRCC,-and-Borgonovo-Delta-on-a-Harvested-Population-Model" title="Permalink"></a></h2><p>We now compare all four sensitivity paradigms on a six-parameter discrete-time harvested Ricker population with an Allee threshold and juvenile mortality:</p><p class="math-container">\[N_{t+1} = N_t \exp\!\left(r_{\max}\left(1 - \frac{N_t}{K}\right)\left(\frac{N_t - A}{K}\right) - m_b\right) (1 - h) s_j,\]</p><p>evaluating terminal equilibrium-proxy abundance <span>$N_{15}$</span> from <span>$N_0 = 400$</span> over biologically grounded parameter distributions.</p><pre><code class="language-julia hljs">function harvested_ricker(x)
+    r_max, K, h, A, s_j, m_b = x
+    N = 400.0
+    for _ in 1:15
+        allee = clamp((N - A) / max(K, 1.0), -0.5, 1.0)
+        growth = exp(r_max * (1.0 - N / K) * (0.6 + 0.4 * allee) - m_b)
+        N = max(0.0, N * growth * (1.0 - h) * s_j)
+    end
+    return N
+end
+
+eco_dists = (
+    r_max = Uniform(0.35, 0.95),
+    K = Uniform(600.0, 1400.0),
+    h = Uniform(0.05, 0.35),
+    A = Uniform(20.0, 140.0),
+    s_j = Uniform(0.65, 0.95),
+    m_b = Uniform(0.02, 0.20),
+)
+
+sob_eco = sobol_indices(
+    harvested_ricker, eco_dists; N = 2048, estimator = :jansen, n_boot = 100, rng = Xoshiro(11)
+)
+mor_eco = morris_screening(
+    harvested_ricker, eco_dists; n_trajectories = 30, n_levels = 6, n_boot = 100, rng = Xoshiro(11)
+)
+
+# Reuse base QMC block A for sample-based PRCC and Borgonovo delta
+des_eco = saltelli_matrices(eco_dists, 1500; qmc = true, skip = 1)
+y_eco = Float64[harvested_ricker(@view des_eco.A[i, :]) for i in 1:1500]
+prcc_eco = prcc(des_eco.A, y_eco; names = des_eco.names, n_boot = 100, rng = Xoshiro(11))
+borg_eco = borgonovo_delta(des_eco.A, y_eco; n_bins = 10, names = des_eco.names)
+
+ord_eco = sortperm(sob_eco.total_order; rev = true)
+md_table(
+    [&quot;Parameter&quot;, &quot;Sobol S1&quot;, &quot;Sobol ST&quot;, &quot;Morris mu*&quot;, &quot;PRCC&quot;, &quot;Borgonovo delta&quot;],
+    [
+        [
+            sob_eco.names[i],
+            sob_eco.first_order[i],
+            sob_eco.total_order[i],
+            mor_eco.mu_star[i],
+            prcc_eco.prcc[i],
+            borg_eco.delta[i],
+        ] for i in ord_eco
+    ]
+)</code></pre><table><tr><th style="text-align: left">Parameter</th><th style="text-align: right">Sobol S1</th><th style="text-align: right">Sobol ST</th><th style="text-align: right">Morris mu*</th><th style="text-align: right">PRCC</th><th style="text-align: right">Borgonovo delta</th></tr><tr><td style="text-align: left"><code>:h</code></td><td style="text-align: right">0.216</td><td style="text-align: right">0.464</td><td style="text-align: right">222.456</td><td style="text-align: right">-0.953</td><td style="text-align: right">0.216</td></tr><tr><td style="text-align: left"><code>:s_j</code></td><td style="text-align: right">0.205</td><td style="text-align: right">0.449</td><td style="text-align: right">263.753</td><td style="text-align: right">0.952</td><td style="text-align: right">0.221</td></tr><tr><td style="text-align: left"><code>:r_max</code></td><td style="text-align: right">0.132</td><td style="text-align: right">0.342</td><td style="text-align: right">173.017</td><td style="text-align: right">0.934</td><td style="text-align: right">0.172</td></tr><tr><td style="text-align: left"><code>:m_b</code></td><td style="text-align: right">0.058</td><td style="text-align: right">0.144</td><td style="text-align: right">137.659</td><td style="text-align: right">-0.824</td><td style="text-align: right">0.107</td></tr><tr><td style="text-align: left"><code>:K</code></td><td style="text-align: right">0.01</td><td style="text-align: right">0.069</td><td style="text-align: right">51.686</td><td style="text-align: right">0.339</td><td style="text-align: right">0.087</td></tr><tr><td style="text-align: left"><code>:A</code></td><td style="text-align: right">-0.006</td><td style="text-align: right">0.002</td><td style="text-align: right">14.399</td><td style="text-align: right">-0.217</td><td style="text-align: right">0.092</td></tr></table><p>Notice how all four methods agree on the top drivers (<code>h</code>, <code>s_j</code>, <code>r_max</code>, <code>K</code>) while giving complementary information: <code>PRCC</code> supplies the <strong>sign</strong> of each monotonic partial effect (negative for harvest <code>h</code> and bycatch mortality <code>m_b</code>, positive for <code>s_j</code>, <code>r_max</code>, and <code>K</code>), <code>Sobol ST - S1</code> quantifies multiplicative interactions, and <code>Borgonovo delta</code> captures shifts across the entire outcome distribution including near-collapse realizations.</p><h2 id="Correlated-Inputs:-Why-Sobol-Breaks-Down-and-Shapley-Effects-Restore-Additivity"><a class="docs-heading-anchor" href="#Correlated-Inputs:-Why-Sobol-Breaks-Down-and-Shapley-Effects-Restore-Additivity">Correlated Inputs: Why Sobol Breaks Down and Shapley Effects Restore Additivity</a><a id="Correlated-Inputs:-Why-Sobol-Breaks-Down-and-Shapley-Effects-Restore-Additivity-1"></a><a class="docs-heading-anchor-permalink" href="#Correlated-Inputs:-Why-Sobol-Breaks-Down-and-Shapley-Effects-Restore-Additivity" title="Permalink"></a></h2><p>In real ecological systems, inputs are rarely independent: fast–slow life-history trade-offs correlate intrinsic growth rate <span>$r$</span> with natural mortality <span>$m$</span>, and climate warming correlates temperature with hypoxia. Consider a three-parameter log-productivity model</p><p class="math-container">\[Y = 1.0\,X_{\text{habitat}} + 1.2\,X_{\text{temp}} + 0.8\,X_{\text{oxygen}}\]</p><p>where <code>habitat</code> is independent of <code>(temp, oxygen)</code> while <code>temp</code> and <code>oxygen</code> share correlation <span>$\rho \in [0, 0.9]$</span>. Under strong positive correlation, the first-order dependent variance shares <span>$\mathrm{Var}(\mathbb{E}[Y \mid X_i]) / \mathrm{Var}(Y)$</span> sum to far more than <code>1</code>, whereas <strong>Shapley effects</strong> partition the shared correlated variance equitably and always satisfy <span>$\sum_{i=1}^d \mathrm{Sh}_i = 1$</span> (Owen 2014; Song et al. 2016).</p><pre><code class="language-julia hljs">beta_corr = [1.0, 1.2, 0.8]
+names_corr = [:habitat, :temp, :oxygen]
+rhos = collect(0.0:0.15:0.90)
+
+sh_hab = Float64[]
+sh_tmp = Float64[]
+sh_oxy = Float64[]
+s1_sum = Float64[]
+st_sum = Float64[]
+
+for rho in rhos
+    Sigma = [
+        1.0 0.0 0.0;
+        0.0 1.0 rho;
+        0.0 rho 1.0
+    ]
+    res = linear_gaussian_shapley(beta_corr, Sigma; names = names_corr)
+    push!(sh_hab, res.shapley[1])
+    push!(sh_tmp, res.shapley[2])
+    push!(sh_oxy, res.shapley[3])
+    push!(s1_sum, sum(res.first_order))
+    push!(st_sum, sum(res.total_order))
+end
+
+# Compare exact analytical, permutation Monte Carlo, and sample-based k-NN Shapley at rho = 0.85
+Sigma85 = [1.0 0.0 0.0; 0.0 1.0 0.85; 0.0 0.85 1.0]
+sh_exact = linear_gaussian_shapley(beta_corr, Sigma85; names = names_corr)
+sampler85 = gaussian_conditional_sampler(zeros(3), Sigma85)
+f_corr(x) = beta_corr[1] * x[1] + beta_corr[2] * x[2] + beta_corr[3] * x[3]
+
+sh_perm = shapley_effects(
+    f_corr, sampler85, 3;
+    mode = :exact_perm, n_v = 3000, n_outer = 120, n_inner = 20,
+    names = names_corr, rng = Xoshiro(2026)
+)
+L85 = cholesky(Symmetric(Sigma85)).L
+X85 = Matrix((L85 * randn(Xoshiro(2026), 3, 2500))&#39;)
+y85 = X85 * beta_corr
+sh_knn = shapley_effects_from_samples(
+    X85, y85; method = :knn, k = 15, max_queries = 300, names = names_corr, rng = Xoshiro(2026)
+)
+
+md_table(
+    [&quot;Input (rho=0.85)&quot;, &quot;Dep. S1&quot;, &quot;Dep. ST&quot;, &quot;Exact Shapley&quot;, &quot;Perm Shapley&quot;, &quot;Sample k-NN Shapley&quot;],
+    [
+        [
+            names_corr[i],
+            sh_exact.first_order[i],
+            sh_exact.total_order[i],
+            sh_exact.shapley[i],
+            sh_perm.shapley[i],
+            sh_knn.shapley[i],
+        ] for i in 1:3
+    ]
+)</code></pre><table><tr><th style="text-align: left">Input (rho=0.85)</th><th style="text-align: right">Dep. S1</th><th style="text-align: right">Dep. ST</th><th style="text-align: right">Exact Shapley</th><th style="text-align: right">Perm Shapley</th><th style="text-align: right">Sample k-NN Shapley</th></tr><tr><td style="text-align: left"><code>:habitat</code></td><td style="text-align: right">0.212</td><td style="text-align: right">0.212</td><td style="text-align: right">0.212</td><td style="text-align: right">0.21</td><td style="text-align: right">0.22</td></tr><tr><td style="text-align: left"><code>:temp</code></td><td style="text-align: right">0.75</td><td style="text-align: right">0.085</td><td style="text-align: right">0.417</td><td style="text-align: right">0.42</td><td style="text-align: right">0.415</td></tr><tr><td style="text-align: left"><code>:oxygen</code></td><td style="text-align: right">0.703</td><td style="text-align: right">0.038</td><td style="text-align: right">0.37</td><td style="text-align: right">0.37</td><td style="text-align: right">0.365</td></tr></table><pre><code class="language-julia hljs">p_sh = plot(
+    rhos, sh_hab; marker = :circle, color = :steelblue, label = &quot;Shapley: habitat&quot;,
+    xlabel = &quot;Correlation rho(temp, oxygen)&quot;, ylabel = &quot;Variance share&quot;,
+    title = &quot;Exact Shapley Effects vs Correlation&quot;, ylims = (0.0, 0.72), legend = :topright
+)
+plot!(p_sh, rhos, sh_tmp; marker = :square, color = :crimson, label = &quot;Shapley: temp&quot;)
+plot!(p_sh, rhos, sh_oxy; marker = :diamond, color = :forestgreen, label = &quot;Shapley: oxygen&quot;)
+
+p_sum = plot(
+    rhos, s1_sum; marker = :utriangle, color = :darkorange,
+    label = &quot;Sum of dependent S1&quot;, xlabel = &quot;Correlation rho(temp, oxygen)&quot;,
+    ylabel = &quot;Sum across all 3 inputs&quot;, title = &quot;Efficiency Identity Breakdown vs Shapley&quot;,
+    ylims = (0.0, 1.85), legend = :topleft
+)
+plot!(p_sum, rhos, st_sum; marker = :dtriangle, color = :purple, label = &quot;Sum of dependent ST&quot;)
+hline!(p_sum, [1.0]; linestyle = :dash, color = :black, label = &quot;Exact Shapley sum = 1.0&quot;)
+
+png_figure(plot(p_sh, p_sum; layout = (1, 2), size = (820, 360)))</code></pre><p><img src="../01_sobol_morris_and_correlated_shapley_files/figure-commonmark/cell-6-output-1.png" alt/></p><p>As <span>$\rho \to 0.9$</span>, the sum of first-order dependent variance shares inflates to nearly <code>1.7</code> while the sum of total-order conditional shares collapses below <code>0.4</code>—making neither index interpretable as a variance budget. Shapley effects stay strictly nonnegative, lie between dependent <span>$S_i$</span> and <span>$S_{Ti}$</span>, and sum identically to <code>1.000</code> across every correlation regime, with both permutation Monte Carlo (<code>shapley_effects</code>) and nonparametric sample-only <code>k</code>-NN (<code>shapley_effects_from_samples</code>) tracking the exact analytical curve closely.</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><ul><li>Borgonovo, Emanuele. 2007. “A New Uncertainty Importance Measure.” <em>Reliability Engineering &amp; System Safety</em> 92 (6): 771–84. <a href="https://doi.org/10.1016/j.ress.2006.04.015">https://doi.org/10.1016/j.ress.2006.04.015</a>.</li></ul><ul><li>Broto, Baptiste, François Bachoc, and Marine Depecker. 2020. “Variance Reduction for Estimation of Shapley Effects and Adaptation to Unknown Input Distribution.” <em>SIAM/ASA Journal on Uncertainty Quantification</em> 8 (2): 693–716. <a href="https://doi.org/10.1137/18M1234631">https://doi.org/10.1137/18M1234631</a>.</li></ul><ul><li>Campolongo, Francesca, Jessica Cariboni, and Andrea Saltelli. 2007. “An Effective Screening Design for Sensitivity Analysis of Large Models.” <em>Environmental Modelling &amp; Software</em> 22 (10): 1509–18. <a href="https://doi.org/10.1016/j.envsoft.2006.10.004">https://doi.org/10.1016/j.envsoft.2006.10.004</a>.</li></ul><ul><li>Herman, Jon, and Will Usher. 2017. “SALib: An Open-Source Python Library for Sensitivity Analysis.” <em>Journal of Open Source Software</em> 2 (9): 97. <a href="https://doi.org/10.21105/joss.00097">https://doi.org/10.21105/joss.00097</a>.</li></ul><ul><li>Jansen, Michiel J. W. 1999. “Analysis of Variance Designs for Model Output.” <em>Computer Physics Communications</em> 117 (1–2): 35–43. <a href="https://doi.org/10.1016/S0010-4655(98)00154-4">https://doi.org/10.1016/S0010-4655(98)00154-4</a>.</li></ul><ul><li>Joe, Stephen, and Frances Y. Kuo. 2008. “Constructing Sobol Sequences with Better Two-Dimensional Projections.” <em>SIAM Journal on Scientific Computing</em> 30 (5): 2635–54. <a href="https://doi.org/10.1137/070709359">https://doi.org/10.1137/070709359</a>.</li></ul><ul><li>Marino, Simeone, Ian B. Hogue, Christian J. Ray, and Denise E. Kirschner. 2008. “A Methodology for Performing Global Uncertainty and Sensitivity Analysis in Systems Biology.” <em>Journal of Theoretical Biology</em> 254 (1): 178–96. <a href="https://doi.org/10.1016/j.jtbi.2008.04.011">https://doi.org/10.1016/j.jtbi.2008.04.011</a>.</li></ul><ul><li>Morris, Max D. 1991. “Factorial Sampling Plans for Preliminary Computational Experiments.” <em>Technometrics</em> 33 (2): 161–74. <a href="https://doi.org/10.1080/00401706.1991.10484804">https://doi.org/10.1080/00401706.1991.10484804</a>.</li></ul><ul><li>Owen, Art B. 2014. “Sobol’ Indices and Shapley Value.” <em>SIAM/ASA Journal on Uncertainty Quantification</em> 2 (1): 245–51. <a href="https://doi.org/10.1137/130936233">https://doi.org/10.1137/130936233</a>.</li></ul><ul><li>Plischke, Elmar, Emanuele Borgonovo, and Curtis L. Smith. 2013. “Global Sensitivity Measures from Given Data.” <em>European Journal of Operational Research</em> 226 (3): 536–50. <a href="https://doi.org/10.1016/j.ejor.2012.11.047">https://doi.org/10.1016/j.ejor.2012.11.047</a>.</li></ul><ul><li>Puy, Arnald, Samuele Lo Piano, Andrea Saltelli, and Simon A. Levin. 2022. “sensobol: An R Package to Compute Variance-Based Sensitivity Indices.” <em>Journal of Statistical Software</em> 102 (5): 1–37. <a href="https://doi.org/10.18637/jss.v102.i05">https://doi.org/10.18637/jss.v102.i05</a>.</li></ul><ul><li>Saltelli, Andrea, Paola Annoni, Ivano Azzini, Francesca Campolongo, Marco Ratto, and Stefano Tarantola. 2010. “Variance Based Sensitivity Analysis of Model Output. Design and Estimator for the Total Sensitivity Index.” <em>Computer Physics Communications</em> 181 (2): 259–70. <a href="https://doi.org/10.1016/j.cpc.2009.09.018">https://doi.org/10.1016/j.cpc.2009.09.018</a>.</li></ul><ul><li>Song, Eunhye, Barry L. Nelson, and Jeremy Staum. 2016. “Shapley Effects for Global Sensitivity Analysis: Theory and Computation.” <em>SIAM/ASA Journal on Uncertainty Quantification</em> 4 (1): 1060–83. <a href="https://doi.org/10.1137/15M1048070">https://doi.org/10.1137/15M1048070</a>.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../../guide/">« User Guide</a><a class="docs-footer-nextpage" href="../02_second_order_v_vs_u_sensitivity/">Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 8 December 2026 23:28">Tuesday 8 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
