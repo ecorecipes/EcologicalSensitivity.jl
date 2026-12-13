@@ -368,44 +368,173 @@ correlation regime, with both permutation Monte Carlo
 (`shapley_effects_from_samples`) tracking the exact analytical curve
 closely.
 
-## References
+```@raw html
+<div id="refs" class="references csl-bib-body hanging-indent">
+```
 
-- Borgonovo, Emanuele. 2007. “A New Uncertainty Importance Measure.” *Reliability Engineering & System Safety* 92 (6): 771–84. <https://doi.org/10.1016/j.ress.2006.04.015>.
+```@raw html
+<div id="ref-Borgonovo2007" class="csl-entry">
+```
 
+Borgonovo, Emanuele. 2007. “A New Uncertainty Importance Measure.”
+*Reliability Engineering & System Safety* 92 (6): 771–84.
+<https://doi.org/10.1016/j.ress.2006.04.015>.
 
-- Broto, Baptiste, François Bachoc, and Marine Depecker. 2020. “Variance Reduction for Estimation of Shapley Effects and Adaptation to Unknown Input Distribution.” *SIAM/ASA Journal on Uncertainty Quantification* 8 (2): 693–716. <https://doi.org/10.1137/18M1234631>.
+```@raw html
+</div>
+```
 
+```@raw html
+<div id="ref-Broto2020" class="csl-entry">
+```
 
-- Campolongo, Francesca, Jessica Cariboni, and Andrea Saltelli. 2007. “An Effective Screening Design for Sensitivity Analysis of Large Models.” *Environmental Modelling & Software* 22 (10): 1509–18. <https://doi.org/10.1016/j.envsoft.2006.10.004>.
+Broto, Baptiste, François Bachoc, and Marine Depecker. 2020. “Variance
+Reduction for Estimation of Shapley Effects and Adaptation to Unknown
+Input Distribution.” *SIAM/ASA Journal on Uncertainty Quantification* 8
+(2): 693–716. <https://doi.org/10.1137/18M1234631>.
 
+```@raw html
+</div>
+```
 
-- Herman, Jon, and Will Usher. 2017. “SALib: An Open-Source Python Library for Sensitivity Analysis.” *Journal of Open Source Software* 2 (9): 97. <https://doi.org/10.21105/joss.00097>.
+```@raw html
+<div id="ref-Campolongo2007" class="csl-entry">
+```
 
+Campolongo, Francesca, Jessica Cariboni, and Andrea Saltelli. 2007. “An
+Effective Screening Design for Sensitivity Analysis of Large Models.”
+*Environmental Modelling & Software* 22 (10): 1509–18.
+<https://doi.org/10.1016/j.envsoft.2006.10.004>.
 
-- Jansen, Michiel J. W. 1999. “Analysis of Variance Designs for Model Output.” *Computer Physics Communications* 117 (1–2): 35–43. <https://doi.org/10.1016/S0010-4655(98)00154-4>.
+```@raw html
+</div>
+```
 
+```@raw html
+<div id="ref-Herman2017" class="csl-entry">
+```
 
-- Joe, Stephen, and Frances Y. Kuo. 2008. “Constructing Sobol Sequences with Better Two-Dimensional Projections.” *SIAM Journal on Scientific Computing* 30 (5): 2635–54. <https://doi.org/10.1137/070709359>.
+Herman, Jon, and Will Usher. 2017. “SALib: An Open-Source Python Library
+for Sensitivity Analysis.” *Journal of Open Source Software* 2 (9): 97.
+<https://doi.org/10.21105/joss.00097>.
 
+```@raw html
+</div>
+```
 
-- Marino, Simeone, Ian B. Hogue, Christian J. Ray, and Denise E. Kirschner. 2008. “A Methodology for Performing Global Uncertainty and Sensitivity Analysis in Systems Biology.” *Journal of Theoretical Biology* 254 (1): 178–96. <https://doi.org/10.1016/j.jtbi.2008.04.011>.
+```@raw html
+<div id="ref-Jansen1999" class="csl-entry">
+```
 
+Jansen, Michiel J. W. 1999. “Analysis of Variance Designs for Model
+Output.” *Computer Physics Communications* 117 (1–2): 35–43.
+<https://doi.org/10.1016/S0010-4655(98)00154-4>.
 
-- Morris, Max D. 1991. “Factorial Sampling Plans for Preliminary Computational Experiments.” *Technometrics* 33 (2): 161–74. <https://doi.org/10.1080/00401706.1991.10484804>.
+```@raw html
+</div>
+```
 
+```@raw html
+<div id="ref-JoeKuo2010" class="csl-entry">
+```
 
-- Owen, Art B. 2014. “Sobol’ Indices and Shapley Value.” *SIAM/ASA Journal on Uncertainty Quantification* 2 (1): 245–51. <https://doi.org/10.1137/130936233>.
+Joe, Stephen, and Frances Y. Kuo. 2008. “Constructing Sobol Sequences
+with Better Two-Dimensional Projections.” *SIAM Journal on Scientific
+Computing* 30 (5): 2635–54. <https://doi.org/10.1137/070709359>.
 
+```@raw html
+</div>
+```
 
-- Plischke, Elmar, Emanuele Borgonovo, and Curtis L. Smith. 2013. “Global Sensitivity Measures from Given Data.” *European Journal of Operational Research* 226 (3): 536–50. <https://doi.org/10.1016/j.ejor.2012.11.047>.
+```@raw html
+<div id="ref-Marino2008" class="csl-entry">
+```
 
+Marino, Simeone, Ian B. Hogue, Christian J. Ray, and Denise E.
+Kirschner. 2008. “A Methodology for Performing Global Uncertainty and
+Sensitivity Analysis in Systems Biology.” *Journal of Theoretical
+Biology* 254 (1): 178–96. <https://doi.org/10.1016/j.jtbi.2008.04.011>.
 
-- Puy, Arnald, Samuele Lo Piano, Andrea Saltelli, and Simon A. Levin. 2022. “sensobol: An R Package to Compute Variance-Based Sensitivity Indices.” *Journal of Statistical Software* 102 (5): 1–37. <https://doi.org/10.18637/jss.v102.i05>.
+```@raw html
+</div>
+```
 
+```@raw html
+<div id="ref-Morris1991" class="csl-entry">
+```
 
-- Saltelli, Andrea, Paola Annoni, Ivano Azzini, Francesca Campolongo, Marco Ratto, and Stefano Tarantola. 2010. “Variance Based Sensitivity Analysis of Model Output. Design and Estimator for the Total Sensitivity Index.” *Computer Physics Communications* 181 (2): 259–70. <https://doi.org/10.1016/j.cpc.2009.09.018>.
+Morris, Max D. 1991. “Factorial Sampling Plans for Preliminary
+Computational Experiments.” *Technometrics* 33 (2): 161–74.
+<https://doi.org/10.1080/00401706.1991.10484804>.
 
+```@raw html
+</div>
+```
 
-- Song, Eunhye, Barry L. Nelson, and Jeremy Staum. 2016. “Shapley Effects for Global Sensitivity Analysis: Theory and Computation.” *SIAM/ASA Journal on Uncertainty Quantification* 4 (1): 1060–83. <https://doi.org/10.1137/15M1048070>.
+```@raw html
+<div id="ref-Owen2014" class="csl-entry">
+```
 
+Owen, Art B. 2014. “Sobol’ Indices and Shapley Value.” *SIAM/ASA Journal
+on Uncertainty Quantification* 2 (1): 245–51.
+<https://doi.org/10.1137/130936233>.
 
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-Plischke2013" class="csl-entry">
+```
+
+Plischke, Elmar, Emanuele Borgonovo, and Curtis L. Smith. 2013. “Global
+Sensitivity Measures from Given Data.” *European Journal of Operational
+Research* 226 (3): 536–50. <https://doi.org/10.1016/j.ejor.2012.11.047>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-Puy2022" class="csl-entry">
+```
+
+Puy, Arnald, Samuele Lo Piano, Andrea Saltelli, and Simon A. Levin.
+2022. “sensobol: An R Package to Compute
+Variance-Based Sensitivity Indices.” *Journal of Statistical Software*
+102 (5): 1–37. <https://doi.org/10.18637/jss.v102.i05>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-Saltelli2010" class="csl-entry">
+```
+
+Saltelli, Andrea, Paola Annoni, Ivano Azzini, Francesca Campolongo,
+Marco Ratto, and Stefano Tarantola. 2010. “Variance Based Sensitivity
+Analysis of Model Output. Design and Estimator for the Total Sensitivity
+Index.” *Computer Physics Communications* 181 (2): 259–70.
+<https://doi.org/10.1016/j.cpc.2009.09.018>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-Song2016" class="csl-entry">
+```
+
+Song, Eunhye, Barry L. Nelson, and Jeremy Staum. 2016. “Shapley Effects
+for Global Sensitivity Analysis: Theory and Computation.” *SIAM/ASA
+Journal on Uncertainty Quantification* 4 (1): 1060–83.
+<https://doi.org/10.1137/15M1048070>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+</div>
+```

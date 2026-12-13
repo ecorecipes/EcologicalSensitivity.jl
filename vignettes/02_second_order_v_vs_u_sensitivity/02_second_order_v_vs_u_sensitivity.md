@@ -290,12 +290,12 @@ md_table(
 )
 ```
 
-Rank \| Parameter \| Evidence grade \| Has gap \| Tail \|PRCC\| \|
-Flagged non-empirical \| \|:–\|–:\|–:\|–:\|–:\|–:\| \| 1 \| `:s0` \|
-`:empirical` \| no \| 0.839 \| no \| \| 2 \| `:beta_dd` \|
-`:expert_elicitation` \| no \| 0.74 \| yes \| \| 3 \| `:ct_margin` \|
-`:proxy_taxon` \| no \| 0.709 \| yes \| \| 4 \| `:shade_eff` \|
-`:knowledge_gap` \| yes \| 0.523 \| yes \|
+| Rank | Parameter | Evidence grade | Has gap | Tail \|PRCC\| | Flagged non-empirical |
+|:---|---:|---:|---:|---:|---:|
+| 1 | `:s0` | `:empirical` | no | 0.839 | no |
+| 2 | `:beta_dd` | `:expert_elicitation` | no | 0.74 | yes |
+| 3 | `:ct_margin` | `:proxy_taxon` | no | 0.709 | yes |
+| 4 | `:shade_eff` | `:knowledge_gap` | yes | 0.523 | yes |
 
 `provenance_sensitivity_audit` flags 3 high-sensitivity non-empirical
 parameters carrying 70.1% of the tail-risk sensitivity mass, and

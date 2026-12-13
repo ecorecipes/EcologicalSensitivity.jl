@@ -2,16 +2,19 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Simon Frost" />
   <title>Second-Order (V-vs-U) Sensitivity Decomposition: Separating Irreducible Variability from Reducible Epistemic Uncertainty</title>
   <style>
 
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 
 ul.task-list[class]{list-style: none;}
@@ -175,7 +178,7 @@ unknowns actually drive uncertainty in management-relevant summaries
 (<code>MCNode</code> / <code>MCModel</code>) outputs into:</p>
 <ol type="1">
 <li>The <strong>exact Law of Total Variance partition</strong>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>𝔼</mi><mi>U</mi></msub><mo stretchy="false" form="prefix">[</mo><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mi>V</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo>∣</mo><mi>U</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo><mo>+</mo><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mi>U</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>𝔼</mi><mi>V</mi></msub><mo stretchy="false" form="prefix">[</mo><mi>Y</mi><mo>∣</mo><mi>U</mi><mo stretchy="false" form="postfix">]</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Var}(Y) = \mathbb{E}_U[\mathrm{Var}_V(Y \mid U)] + \mathrm{Var}_U(\mathbb{E}_V[Y \mid U])</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">𝔼</mi><mi>U</mi></msub><mo stretchy="false" form="prefix">[</mo><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mi>V</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>Y</mi><mo>∣</mo><mi>U</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo><mo>+</mo><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mi>U</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi mathvariant="double-struck">𝔼</mi><mi>V</mi></msub><mo stretchy="false" form="prefix">[</mo><mi>Y</mi><mo>∣</mo><mi>U</mi><mo stretchy="false" form="postfix">]</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Var}(Y) = \mathbb{E}_U[\mathrm{Var}_V(Y \mid U)] + \mathrm{Var}_U(\mathbb{E}_V[Y \mid U])</annotation></semantics></math>,
 separating total dispersion into aleatory
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>)
 and epistemic
@@ -484,13 +487,52 @@ sensitivity of an equilibrium Jacobian’s asymptotic resilience into a
 <span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>        ] for r <span class="kw">in</span> audit.rows</span>
 <span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>    ]</span>
 <span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>Rank | Parameter | Evidence grade | Has gap | Tail |PRCC| | Flagged
-non-empirical | |:–|–:|–:|–:|–:|–:| | 1 | <code>:s0</code> |
-<code>:empirical</code> | no | 0.839 | no | | 2 | <code>:beta_dd</code>
-| <code>:expert_elicitation</code> | no | 0.74 | yes | | 3 |
-<code>:ct_margin</code> | <code>:proxy_taxon</code> | no | 0.709 | yes |
-| 4 | <code>:shade_eff</code> | <code>:knowledge_gap</code> | yes |
-0.523 | yes |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Rank</th>
+<th style="text-align: right;">Parameter</th>
+<th style="text-align: right;">Evidence grade</th>
+<th style="text-align: right;">Has gap</th>
+<th style="text-align: right;">Tail |PRCC|</th>
+<th style="text-align: right;">Flagged non-empirical</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: right;"><code>:s0</code></td>
+<td style="text-align: right;"><code>:empirical</code></td>
+<td style="text-align: right;">no</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">no</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: right;"><code>:beta_dd</code></td>
+<td style="text-align: right;"><code>:expert_elicitation</code></td>
+<td style="text-align: right;">no</td>
+<td style="text-align: right;">0.74</td>
+<td style="text-align: right;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: right;"><code>:ct_margin</code></td>
+<td style="text-align: right;"><code>:proxy_taxon</code></td>
+<td style="text-align: right;">no</td>
+<td style="text-align: right;">0.709</td>
+<td style="text-align: right;">yes</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: right;"><code>:shade_eff</code></td>
+<td style="text-align: right;"><code>:knowledge_gap</code></td>
+<td style="text-align: right;">yes</td>
+<td style="text-align: right;">0.523</td>
+<td style="text-align: right;">yes</td>
+</tr>
+</tbody>
+</table>
 <p><code>provenance_sensitivity_audit</code> flags 3 high-sensitivity
 non-empirical parameters carrying 70.1% of the tail-risk sensitivity
 mass, and <code>record_sensitivity!</code> appends 2 immutable

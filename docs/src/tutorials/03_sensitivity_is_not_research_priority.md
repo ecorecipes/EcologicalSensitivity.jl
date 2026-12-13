@@ -150,15 +150,13 @@ md_table(
 )
 ```
 
-Parameter \| Axis \| \|Spearman\| \| PRCC \| Shapley \| EVPPI \| EVPPI %
-EVPI \| Sens rank \| VOI rank \| Shift \|
-\|:–\|–:\|–:\|–:\|–:\|–:\|–:\|–:\|–:\|–:\| \| `:transloc_gain` \| `:U`
-\| 0.056 \| 0.209 \| 0.004 \| 3.447 \| 74.7 \| 4 \| 1 \| 3 \| \|
-`:restor_cost` \| `:U` \| 0.005 \| -0.076 \| 0.0 \| 1.6 \| 34.671 \| 5
-\| 2 \| 3 \| \| `:storm_surge_v` \| `:V` \| 0.724 \| 0.954 \| 0.556 \|
-0.0 \| 0.0 \| 1 \| 3 \| -2 \| \| `:carrying_cap` \| `:U` \| 0.614 \|
-0.939 \| 0.43 \| 0.0 \| 0.0 \| 2 \| 4 \| -2 \| \| `:bg_mortality` \|
-`:U` \| 0.09 \| -0.361 \| 0.01 \| 0.0 \| 0.0 \| 3 \| 5 \| -2 \|
+| Parameter | Axis | \|Spearman\| | PRCC | Shapley | EVPPI | EVPPI % EVPI | Sens rank | VOI rank | Shift |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `:transloc_gain` | `:U` | 0.056 | 0.209 | 0.004 | 3.447 | 74.7 | 4 | 1 | 3 |
+| `:restor_cost` | `:U` | 0.005 | -0.076 | 0.0 | 1.6 | 34.671 | 5 | 2 | 3 |
+| `:storm_surge_v` | `:V` | 0.724 | 0.954 | 0.556 | 0.0 | 0.0 | 1 | 3 | -2 |
+| `:carrying_cap` | `:U` | 0.614 | 0.939 | 0.43 | 0.0 | 0.0 | 2 | 4 | -2 |
+| `:bg_mortality` | `:U` | 0.09 | -0.361 | 0.01 | 0.0 | 0.0 | 3 | 5 | -2 |
 
 Look at the headline numbers:
 
@@ -287,14 +285,49 @@ inversions appear, funding field work by sensitivity rank spends scarce
 conservation money reducing variance that cannot improve management
 decisions.
 
-## References
+```@raw html
+<div id="refs" class="references csl-bib-body hanging-indent">
+```
 
-- Bolam, Friederike C., Matthew J. Grainger, Kerrie L. Mengersen, et al. 2019. “Using the Value of Information to Improve Conservation Decision Making.” *Biological Reviews* 94 (2): 629–47. <https://doi.org/10.1111/brv.12471>.
+```@raw html
+<div id="ref-Bolam2019" class="csl-entry">
+```
 
+Bolam, Friederike C., Matthew J. Grainger, Kerrie L. Mengersen, et al.
+2019. “Using the Value of Information to Improve Conservation Decision
+Making.” *Biological Reviews* 94 (2): 629–47.
+<https://doi.org/10.1111/brv.12471>.
 
-- Canessa, Stefano, Gurutzeta Guillera-Arroita, José J. Lahoz-Monfort, et al. 2015. “When Do We Need More Data? A Primer on Calculating the Value of Information for Applied Ecologists.” *Methods in Ecology and Evolution* 6 (10): 1219–28. <https://doi.org/10.1111/2041-210X.12423>.
+```@raw html
+</div>
+```
 
+```@raw html
+<div id="ref-Canessa2015" class="csl-entry">
+```
 
-- Strong, Mark, and Jeremy E. Oakley. 2013. “An Efficient Method for Computing Single-Parameter Partial Expected Value of Perfect Information.” *Medical Decision Making* 33 (6): 755–66. <https://doi.org/10.1177/0272989X12465123>.
+Canessa, Stefano, Gurutzeta Guillera-Arroita, José J. Lahoz-Monfort, et
+al. 2015. “When Do We Need More Data? A Primer on Calculating the Value
+of Information for Applied Ecologists.” *Methods in Ecology and
+Evolution* 6 (10): 1219–28. <https://doi.org/10.1111/2041-210X.12423>.
 
+```@raw html
+</div>
+```
 
+```@raw html
+<div id="ref-Strong2013" class="csl-entry">
+```
+
+Strong, Mark, and Jeremy E. Oakley. 2013. “An Efficient Method for
+Computing Single-Parameter Partial Expected Value of Perfect
+Information.” *Medical Decision Making* 33 (6): 755–66.
+<https://doi.org/10.1177/0272989X12465123>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+</div>
+```

@@ -290,12 +290,12 @@ md_table(
 )
 ```
 
-Rank \| Parameter \| Evidence grade \| Has gap \| Tail \|PRCC\| \|
-Flagged non-empirical \| \|:–\|–:\|–:\|–:\|–:\|–:\| \| 1 \| `:s0` \|
-`:empirical` \| no \| 0.839 \| no \| \| 2 \| `:beta_dd` \|
-`:expert_elicitation` \| no \| 0.74 \| yes \| \| 3 \| `:ct_margin` \|
-`:proxy_taxon` \| no \| 0.709 \| yes \| \| 4 \| `:shade_eff` \|
-`:knowledge_gap` \| yes \| 0.523 \| yes \|
+| Rank | Parameter | Evidence grade | Has gap | Tail \|PRCC\| | Flagged non-empirical |
+|:---|---:|---:|---:|---:|---:|
+| 1 | `:s0` | `:empirical` | no | 0.839 | no |
+| 2 | `:beta_dd` | `:expert_elicitation` | no | 0.74 | yes |
+| 3 | `:ct_margin` | `:proxy_taxon` | no | 0.709 | yes |
+| 4 | `:shade_eff` | `:knowledge_gap` | yes | 0.523 | yes |
 
 `provenance_sensitivity_audit` flags 3 high-sensitivity non-empirical
 parameters carrying 70.1% of the tail-risk sensitivity mass, and
@@ -305,8 +305,24 @@ parameter deserves research funding—a crucial distinction established in
 [Why Sensitivity Analysis Is Not Research
 Prioritisation](03_sensitivity_is_not_research_priority.md).
 
-## References
+```@raw html
+<div id="refs" class="references csl-bib-body hanging-indent">
+```
 
-- Pouillot, Régis, and Marie Laure Delignette-Muller. 2010. “Evaluating Variability and Uncertainty Separately in Microbial Quantitative Risk Assessment Using Two R Packages.” *International Journal of Food Microbiology* 142 (3): 330–40. <https://doi.org/10.1016/j.ijfoodmicro.2010.07.011>.
+```@raw html
+<div id="ref-Pouillot2010" class="csl-entry">
+```
 
+Pouillot, Régis, and Marie Laure Delignette-Muller. 2010. “Evaluating
+Variability and Uncertainty Separately in Microbial Quantitative Risk
+Assessment Using Two R Packages.” *International Journal of Food
+Microbiology* 142 (3): 330–40.
+<https://doi.org/10.1016/j.ijfoodmicro.2010.07.011>.
 
+```@raw html
+</div>
+```
+
+```@raw html
+</div>
+```
