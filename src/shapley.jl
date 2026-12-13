@@ -143,7 +143,8 @@ end
                             Sigma::AbstractMatrix{<:Real};
                             names = nothing) -> ShapleyResult
 
-Compute exact analytical Shapley effects (Owen 2014; Song, Nelson & Staum 2016) for a
+Compute exact analytical Shapley effects (Owen & Prieur 2017; Iooss & Prieur 2019;
+general framework: Owen 2014; Song, Nelson & Staum 2016) for a
 linear model ``Y = \\beta_0 + \\beta^\\top X`` with correlated Gaussian inputs
 ``X \\sim \\mathcal{N}(\\mu, \\Sigma)``.
 

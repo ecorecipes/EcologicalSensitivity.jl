@@ -57,7 +57,7 @@ sh = linear_gaussian_shapley([1.0, 1.2, 0.8], Sigma; names = [:habitat, :temp, :
 | `prcc` | R `sensitivity::pcc(..., rank=TRUE)` | `< 6e-16` |
 | `borgonovo_delta` | `SALib.analyze.delta.calc_delta` | `< 6e-17` |
 | `shapley_effects` ($Sh, S_1, S_T$) | R `sensitivity::shapleyPermEx` | `< 4e-16` |
-| `linear_gaussian_shapley` (3D, $\rho = 0.85$) | Analytical Song–Nelson–Staum (2016) | `< 1.2e-16` |
+| `linear_gaussian_shapley` (3D, $\rho = 0.85$) | Analytical Owen & Prieur (2017) / Iooss & Prieur (2019) | `< 1.2e-16` |
 | `vuc_decomposition` ($V_{\mathrm{tot}}, S_1, S_T, \phi$, interactions) | Python `numpy` (`3!` perms) & `scipy` Gauss–Hermite | `< 9e-16` |
 | `decision_flip_attribution` (Gini–Simpson & 2-player Shapley) | Python `numpy` cooperative game | `< 1.2e-16` |
 
